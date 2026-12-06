@@ -1,7 +1,7 @@
 {
-  "name": "Lucky's Fin Info — India Post Savings, Tracking & Insurance",
-  "short_name": "Lucky's Fin Info",
-  "description": "Open-source India Post Small Savings, Real-Time Pincode & Post Office Directory, Original Track N Trace, PLI/RPLI calculator & insurance comparison tool.",
+  "name": "Lucky Info — India Post Savings, Tracking & Insurance",
+  "short_name": "Lucky Info",
+  "description": "India Post Small Savings, Real-Time Pincode & Post Office Directory, Live Track N Trace, e-Post Office Store, PLI/RPLI calculator & quote PDF tool.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",

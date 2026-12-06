@@ -3,9 +3,9 @@
 window.LUCKY_DATA = {
   i18n: {
     en: {
-      brandTitle: "Lucky's Fin Info",
+      brandTitle: 'Lucky Info',
       brandSubtitle: 'DAK SEWA • JAN SEWA',
-      welcomeSub: "Welcome to Lucky's Fin Info!",
+      welcomeSub: 'Welcome to Lucky Info!',
       navHome: 'Home',
       navTrack: 'Track',
       navServices: 'Services',
@@ -13,9 +13,9 @@ window.LUCKY_DATA = {
       navCharter: 'Charter'
     },
     hi: {
-      brandTitle: 'लकीज़ फिन इन्फो',
+      brandTitle: 'लकी इन्फो',
       brandSubtitle: 'डाक सेवा • जन सेवा',
-      welcomeSub: 'लकीज़ फिन इन्फो में आपका स्वागत है!',
+      welcomeSub: 'लकी इन्फो में आपका स्वागत है!',
       navHome: 'होम',
       navTrack: 'ट्रैक',
       navServices: 'सेवाएं',
