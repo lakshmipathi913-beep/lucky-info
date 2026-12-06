@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Info — India Post Savings, PLI/RPLI &amp; Life Insurance Comparison</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#b91c1c" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="6" width="20" height="18" rx="3" fill="#B91C1C" />
+            <path d="M6 15H18M12 9V21" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M21 10H30M23 15.5H30M21 21H28" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1>Lucky Info</h1>
+          <p>Saving Schemes • PLI/RPLI • LIC &amp; Private Comparison</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="formulasBtn" class="hdr-btn" type="button">Formulas &amp; Rules</button>
+        <button id="themeBtn" class="hdr-btn" type="button" aria-label="Toggle Dark Mode">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-strip" aria-label="Primary Sections">
+    <div class="nav-strip-inner">
+      <button type="button" class="tab-btn active" data-tab="savings">Saving Schemes (POSB)</button>
+      <button type="button" class="tab-btn" data-tab="insurance">PLI &amp; RPLI Insurance</button>
+      <button type="button" class="tab-btn" data-tab="compare">Compare Insurers (LIC &amp; Private)</button>
+    </div>
+  </nav>
+
+  <main class="main-wrap">
+    <!-- 1. SAVING SCHEMES (POSB) -->
+    <section id="panel-savings" class="tab-panel active">
+      <div class="split-grid">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Post Office Saving Schemes</span>
+              <span class="badge badge-red">FY 2025–26</span>
+            </div>
+            <form id="posbForm">
+              <div class="form-group">
+                <label class="form-label" for="posbScheme">Select Scheme</label>
+                <select id="posbScheme" class="form-control">
+                  <option value="ssy">Sukanya Samriddhi Yojana (SSY) — 8.2%</option>
+                  <option value="scss">Senior Citizens Savings Scheme (SCSS) — 8.2%</option>
+                  <option value="nsc">National Savings Certificate (NSC) — 7.7%</option>
+                  <option value="kvp">Kisan Vikas Patra (KVP) — 7.5%</option>
+                  <option value="mssc">Mahila Samman Savings Certificate (MSSC) — 7.5%</option>
+                  <option value="mis">Monthly Income Scheme (MIS) — 7.4%</option>
+                  <option value="ppf" selected>Public Provident Fund (PPF) — 7.1%</option>
+                  <option value="td5">Time Deposit 5-Year (TD) — 7.5%</option>
+                  <option value="td3">Time Deposit 3-Year (TD) — 7.1%</option>
+                  <option value="td2">Time Deposit 2-Year (TD) — 7.0%</option>
+                  <option value="td1">Time Deposit 1-Year (TD) — 6.9%</option>
+                  <option value="rd">5-Year Recurring Deposit (RD) — 6.7%</option>
+                  <option value="sb">Post Office Savings Account (POSA) — 4.0%</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label id="posbAmountLabel" class="form-label" for="posbAmount">Annual Deposit (₹)</label>
+                  <input id="posbAmount" class="form-control" type="number" min="100" step="100" value="100000" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="posbTenure">Tenure (Years)</label>
+                  <input id="posbTenure" class="form-control" type="number" min="1" max="40" value="15" />
+                </div>
+              </div>
+              <div id="posbLimitsHint" class="help-hint"></div>
+
+              <button class="btn-primary" type="submit" style="margin-top: 10px;">Calculate Exact Returns</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">All POSB Interest Rates</span>
+              <span class="badge badge-gold">Govt. Backed</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="allPosbTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div id="posbSummaryContainer"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Year-by-Year Schedule</span>
+              <span class="badge badge-blue">Exact Compounding</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="posbScheduleTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PLI & RPLI INSURANCE -->
+    <section id="panel-insurance" class="tab-panel">
+      <div class="split-grid">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">PLI &amp; RPLI Calculator</span>
+              <span class="badge badge-green">0% GST (Sep 2025+)</span>
+            </div>
+            <form id="insForm">
+              <div class="form-group">
+                <label class="form-label" for="insPlan">Select PLI / RPLI Policy</label>
+                <select id="insPlan" class="form-control">
+                  <optgroup label="Postal Life Insurance (PLI — Max ₹50L)">
+                    <option value="pli_santosh">PLI — Santosh (Endowment Assurance) • ₹52/1k</option>
+                    <option value="pli_suraksha">PLI — Suraksha (Whole Life Assurance) • ₹76/1k</option>
+                    <option value="pli_suvidha">PLI — Suvidha (Convertible Whole Life) • ₹76/1k</option>
+                    <option value="pli_sumangal">PLI — Sumangal (Anticipated / Money Back) • ₹48/1k</option>
+                    <option value="pli_yugal">PLI — Yugal Suraksha (Joint Life) • ₹52/1k</option>
+                  </optgroup>
+                  <optgroup label="Rural Postal Life Insurance (RPLI — Max ₹10L)">
+                    <option value="rpli_santosh">RPLI — Gram Santosh (Endowment) • ₹48/1k</option>
+                    <option value="rpli_suraksha">RPLI — Gram Suraksha (Whole Life) • ₹60/1k</option>
+                    <option value="rpli_suvidha">RPLI — Gram Suvidha (Convertible WLA) • ₹58/1k</option>
+                    <option value="rpli_sumangal">RPLI — Gram Sumangal (Money Back) • ₹47/1k</option>
+                    <option value="rpli_priya">RPLI — Gram Priya (10-Yr Money Back) • ₹45/1k</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="insSA">Sum Assured (₹)</label>
+                  <input id="insSA" class="form-control" type="number" min="10000" max="5000000" step="10000" value="500000" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="insAge">Entry Age (Yrs)</label>
+                  <input id="insAge" class="form-control" type="number" min="19" max="55" value="25" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label id="insTargetLabel" class="form-label" for="insTarget">Maturity Age</label>
+                  <select id="insTarget" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="insFreq">Payment Mode</label>
+                  <select id="insFreq" class="form-control">
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="half_yearly">Half-Yearly (1% Rebate)</option>
+                    <option value="yearly">Yearly (2% Rebate)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="switch-row">
+                <span>Apply Pre-Sep 2025 Legacy GST (4.5% / 2.25%)</span>
+                <input id="insLegacyGst" type="checkbox" />
+              </div>
+              <div id="insPlanSummary" class="help-hint"></div>
+
+              <button class="btn-primary" type="submit" style="margin-top: 10px;">Calculate Premium &amp; Bonus</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Official PLI &amp; RPLI Bonus Rates</span>
+              <span class="badge badge-red">Per ₹1,000 SA/yr</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="bonusRatesTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div id="insResultContainer"></div>
+      </div>
+    </section>
+
+    <!-- 3. COMPARE INSURERS (PLI / RPLI vs LIC & PRIVATE) -->
+    <section id="panel-compare" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Life Insurance Comparison: India Post vs LIC &amp; Private Insurers</span>
+          <span class="badge badge-blue">Side-by-Side Endowment</span>
+        </div>
+        <form id="compareForm">
+          <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+            <div class="form-group">
+              <label class="form-label" for="cmpAge">Entry Age (19–55)</label>
+              <input id="cmpAge" class="form-control" type="number" min="19" max="55" value="30" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cmpTerm">Policy Term (10–35 Yrs)</label>
+              <input id="cmpTerm" class="form-control" type="number" min="10" max="35" value="20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cmpSA">Sum Assured (₹)</label>
+              <input id="cmpSA" class="form-control" type="number" min="100000" max="5000000" step="50000" value="500000" />
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <button class="btn-primary" type="submit">Compare All Plans</button>
+            </div>
+          </div>
+          <div class="switch-row" style="padding-top: 0;">
+            <span>Show with Pre-Sep 2025 GST (4.5% Yr 1 / 2.25% Renewal) instead of 0% GST</span>
+            <input id="cmpLegacyGst" type="checkbox" />
+          </div>
+        </form>
+      </div>
+
+      <div id="compareHighlights" class="kpi-grid" style="margin-bottom: 14px;"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Insurer-by-Insurer Financial Comparison</span>
+          <span class="badge badge-green">Sorted by Efficiency</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="compareTable"></table>
+        </div>
+        <p class="help-hint" style="margin-top: 10px;">
+          Notes: PLI Santosh &amp; RPLI Gram Santosh use declared India Post bonus rates (₹52 &amp; ₹48/₹1,000 SA/yr). LIC Plan 914 (~₹39/₹1,000), LIC Jeevan Labh (~₹45/₹1,000, limited pay), SBI Life Shubh Nivesh (5.15%–5.50% SRB), HDFC Life, ICICI Prudential, and Axis Max Life figures reflect IRDAI/insurer participating endowment benchmarks and historical CSR ranges (individual retail GST = 0% from 22 Sep 2025).
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <strong>Lucky Info</strong> • Open Source (MIT License) • Built for exact India Post POSB, PLI/RPLI &amp; Life Insurance comparison.
+  </footer>
+
+  <!-- Formulas & Rules Modal -->
+  <div id="formulasModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong style="font-size: 16px;">Official Calculation Formulas &amp; Rules</strong>
+        <button id="closeFormulasBtn" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="kv-list">
+        <div class="formula-box">
+          <strong>1. PLI &amp; RPLI Simple Reversionary Bonus</strong><br />
+          <code>Accrued Bonus = (Sum Assured / 1,000) × Bonus Rate × Policy Years</code><br />
+          PLI: Suraksha/Suvidha ₹76, Santosh/Yugal ₹52, Sumangal ₹48. RPLI: Gram Suraksha ₹60, Gram Suvidha ₹58, Gram Santosh ₹48, Gram Sumangal ₹47, Gram Priya ₹45.
+        </div>
+        <div class="formula-box">
+          <strong>2. PLI Terminal Bonus &amp; Official Rebates</strong><br />
+          • Terminal Bonus (Santosh &amp; Suraksha, Term ≥ 20 yrs): <code>₹20 per ₹10,000 SA (Max ₹1,000)</code><br />
+          • Sum Assured Rebate: <code>₹1 per month per ₹20,000 SA</code><br />
+          • Advance Payment Rebate: <code>1% (Half-Yearly)</code>, <code>2% (Yearly)</code><br />
+          • GST on Individual Life Insurance: <code>0%</code> effective 22 Sep 2025.
+        </div>
+        <div class="formula-box">
+          <strong>3. POSB Compounding Rules</strong><br />
+          • PPF (7.1%) &amp; SSY (8.2%): Annual compounding (SSY deposits 15 yrs, matures 21 yrs)<br />
+          • RD (6.7%), TD (6.9%–7.5%) &amp; MSSC (7.5%): Quarterly compounding (<code>R / 400</code>)<br />
+          • SCSS (8.2%) &amp; MIS (7.4%): Quarterly / Monthly non-cumulative payouts<br />
+          • KVP (7.5%): Doubles principal in exactly <code>115 months (9Y 7M)</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="data.js"></script>
+  <script defer src="calculators.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

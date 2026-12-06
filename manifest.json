@@ -1,0 +1,9 @@
+{
+  "name": "Lucky Info — India Post Savings & Insurance Calculator",
+  "short_name": "Lucky Info",
+  "description": "Open-source India Post Small Savings, PLI/RPLI calculator, and LIC/Private life insurance comparison tool.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#b91c1c"
+}
