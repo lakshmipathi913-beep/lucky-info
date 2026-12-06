@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lucky Info — India Post Savings, PLI/RPLI &amp; Life Insurance Comparison</title>
+  <title>Lucky Info — India Post Savings, PLI/RPLI, Live Quote &amp; LIC Comparison</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#b91c1c" />
   <link rel="stylesheet" href="style.css" />
@@ -21,10 +21,11 @@
         </div>
         <div>
           <h1>Lucky Info</h1>
-          <p>Saving Schemes • PLI/RPLI • LIC &amp; Private Comparison</p>
+          <p>Saving Schemes • PLI/RPLI • Live Quote • Citizen Charter • LIC Comparison</p>
         </div>
       </div>
       <div class="topbar-actions">
+        <a href="tel:8919009500" class="hdr-btn">Call 8919009500</a>
         <button id="formulasBtn" class="hdr-btn" type="button">Formulas &amp; Rules</button>
         <button id="themeBtn" class="hdr-btn" type="button" aria-label="Toggle Dark Mode">Theme</button>
       </div>
@@ -35,7 +36,9 @@
     <div class="nav-strip-inner">
       <button type="button" class="tab-btn active" data-tab="savings">Saving Schemes (POSB)</button>
       <button type="button" class="tab-btn" data-tab="insurance">PLI &amp; RPLI Insurance</button>
+      <button type="button" class="tab-btn" data-tab="quote">Live Quote</button>
       <button type="button" class="tab-btn" data-tab="compare">Compare Insurers (LIC &amp; Private)</button>
+      <button type="button" class="tab-btn" data-tab="charter">Citizen Charter &amp; Contact</button>
     </div>
   </nav>
 
@@ -68,7 +71,6 @@
                   <option value="sb">Post Office Savings Account (POSA) — 4.0%</option>
                 </select>
               </div>
-
               <div class="form-row">
                 <div class="form-group">
                   <label id="posbAmountLabel" class="form-label" for="posbAmount">Annual Deposit (₹)</label>
@@ -80,7 +82,6 @@
                 </div>
               </div>
               <div id="posbLimitsHint" class="help-hint"></div>
-
               <button class="btn-primary" type="submit" style="margin-top: 10px;">Calculate Exact Returns</button>
             </form>
           </div>
@@ -130,17 +131,18 @@
                     <option value="pli_suvidha">PLI — Suvidha (Convertible Whole Life) • ₹76/1k</option>
                     <option value="pli_sumangal">PLI — Sumangal (Anticipated / Money Back) • ₹48/1k</option>
                     <option value="pli_yugal">PLI — Yugal Suraksha (Joint Life) • ₹52/1k</option>
+                    <option value="pli_bal_jeevan">PLI — Bal Jeevan Bima (Children) • ₹52/1k</option>
                   </optgroup>
                   <optgroup label="Rural Postal Life Insurance (RPLI — Max ₹10L)">
                     <option value="rpli_santosh">RPLI — Gram Santosh (Endowment) • ₹48/1k</option>
                     <option value="rpli_suraksha">RPLI — Gram Suraksha (Whole Life) • ₹60/1k</option>
-                    <option value="rpli_suvidha">RPLI — Gram Suvidha (Convertible WLA) • ₹58/1k</option>
-                    <option value="rpli_sumangal">RPLI — Gram Sumangal (Money Back) • ₹47/1k</option>
+                    <option value="rpli_suvidha">RPLI — Gram Suvidha (Convertible WLA) • ₹60/1k</option>
+                    <option value="rpli_sumangal">RPLI — Gram Sumangal (Money Back) • ₹45/1k</option>
                     <option value="rpli_priya">RPLI — Gram Priya (10-Yr Money Back) • ₹45/1k</option>
+                    <option value="rpli_bal_jeevan">RPLI — Gram Bal Jeevan Bima (Children) • ₹48/1k</option>
                   </optgroup>
                 </select>
               </div>
-
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="insSA">Sum Assured (₹)</label>
@@ -148,10 +150,9 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="insAge">Entry Age (Yrs)</label>
-                  <input id="insAge" class="form-control" type="number" min="19" max="55" value="25" />
+                  <input id="insAge" class="form-control" type="number" min="5" max="55" value="25" />
                 </div>
               </div>
-
               <div class="form-row">
                 <div class="form-group">
                   <label id="insTargetLabel" class="form-label" for="insTarget">Maturity Age</label>
@@ -161,19 +162,17 @@
                   <label class="form-label" for="insFreq">Payment Mode</label>
                   <select id="insFreq" class="form-control">
                     <option value="monthly">Monthly</option>
-                    <option value="quarterly">Quarterly</option>
+                    <option value="quarterly">Quarterly (0.5% RPLI Rebate)</option>
                     <option value="half_yearly">Half-Yearly (1% Rebate)</option>
                     <option value="yearly">Yearly (2% Rebate)</option>
                   </select>
                 </div>
               </div>
-
               <div class="switch-row">
                 <span>Apply Pre-Sep 2025 Legacy GST (4.5% / 2.25%)</span>
                 <input id="insLegacyGst" type="checkbox" />
               </div>
               <div id="insPlanSummary" class="help-hint"></div>
-
               <button class="btn-primary" type="submit" style="margin-top: 10px;">Calculate Premium &amp; Bonus</button>
             </form>
           </div>
@@ -193,7 +192,79 @@
       </div>
     </section>
 
-    <!-- 3. COMPARE INSURERS (PLI / RPLI vs LIC & PRIVATE) -->
+    <!-- 3. LIVE QUOTE -->
+    <section id="panel-quote" class="tab-panel">
+      <div class="split-grid">
+        <div id="quoteFormCard">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Generate Live PLI / RPLI Quote</span>
+              <span class="badge badge-green">Instant Proposal</span>
+            </div>
+            <form id="quoteForm">
+              <div class="form-group">
+                <label class="form-label" for="qName">Proposer Full Name</label>
+                <input id="qName" class="form-control" type="text" value="Valued Citizen" required />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="qDob">Date of Birth</label>
+                  <input id="qDob" class="form-control" type="date" value="1998-06-15" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="qMobile">Mobile / PIN Code</label>
+                  <input id="qMobile" class="form-control" type="text" value="534247" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="qPlan">Policy Scheme</label>
+                <select id="qPlan" class="form-control">
+                  <option value="pli_santosh">PLI — Santosh (Endowment) • ₹52/1k</option>
+                  <option value="pli_suraksha">PLI — Suraksha (Whole Life) • ₹76/1k</option>
+                  <option value="pli_suvidha">PLI — Suvidha (Convertible WLA) • ₹76/1k</option>
+                  <option value="pli_sumangal">PLI — Sumangal (Money Back) • ₹48/1k</option>
+                  <option value="pli_yugal">PLI — Yugal Suraksha (Joint Life) • ₹52/1k</option>
+                  <option value="pli_bal_jeevan">PLI — Bal Jeevan Bima (Children) • ₹52/1k</option>
+                  <option value="rpli_santosh">RPLI — Gram Santosh (Endowment) • ₹48/1k</option>
+                  <option value="rpli_suraksha">RPLI — Gram Suraksha (Whole Life) • ₹60/1k</option>
+                  <option value="rpli_suvidha">RPLI — Gram Suvidha (Convertible) • ₹60/1k</option>
+                  <option value="rpli_sumangal">RPLI — Gram Sumangal (Money Back) • ₹45/1k</option>
+                  <option value="rpli_priya">RPLI — Gram Priya (10Y Money Back) • ₹45/1k</option>
+                  <option value="rpli_bal_jeevan">RPLI — Gram Bal Jeevan Bima • ₹48/1k</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="qSA">Sum Assured (₹)</label>
+                  <input id="qSA" class="form-control" type="number" min="10000" max="5000000" step="10000" value="500000" />
+                </div>
+                <div class="form-group">
+                  <label id="qTargetLabel" class="form-label" for="qTarget">Maturity Age</label>
+                  <select id="qTarget" class="form-control"></select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="qFreq">Payment Frequency</label>
+                <select id="qFreq" class="form-control">
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly (0.5% RPLI Rebate)</option>
+                  <option value="half_yearly">Half-Yearly (1% Rebate)</option>
+                  <option value="yearly" selected>Yearly (2% Rebate)</option>
+                </select>
+              </div>
+              <button class="btn-primary" type="submit">Generate Live Quote</button>
+            </form>
+            <p class="help-hint" style="margin-top: 8px;">
+              For official OTP-verified policy purchase &amp; e-KYC on the government portal, visit <a href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener" style="color:var(--red-700);font-weight:700;">Dak Bima Sewa Portal</a>.
+            </p>
+          </div>
+        </div>
+
+        <div id="quotePreviewContainer"></div>
+      </div>
+    </section>
+
+    <!-- 4. COMPARE INSURERS (PLI / RPLI vs LIC & PRIVATE) -->
     <section id="panel-compare" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -240,10 +311,70 @@
         </p>
       </div>
     </section>
+
+    <!-- 5. CITIZEN CHARTER & CONTACT -->
+    <section id="panel-charter" class="tab-panel">
+      <!-- Advisor Contact Banner -->
+      <div class="contact-banner">
+        <div>
+          <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;margin-bottom:6px;">Local Post Office Contact &amp; Guidance</span>
+          <h3>M. Lakshmipathi</h3>
+          <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="tel:8919009500" class="btn-gold">Call 8919009500</a>
+          <a href="https://wa.me/918919009500" target="_blank" rel="noopener" class="btn-outline" style="background:#fff;color:#0f172a;border-color:#fff;">WhatsApp</a>
+        </div>
+      </div>
+
+      <!-- Citizen Charter Table (PDF Page 1) -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Citizen Charter — Our Commitment to You</span>
+          <span class="badge badge-red">Official PLI / RPLI Norms</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="charterTable"></table>
+        </div>
+      </div>
+
+      <!-- Portal Announcements (2026) -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Latest Updates from Dak Bima Sewa Portal</span>
+          <a href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener" class="badge badge-blue" style="text-decoration:none;">Open Official Portal ↗</a>
+        </div>
+        <div id="portalAnnouncementsList" class="kv-list"></div>
+      </div>
+
+      <!-- Key Rules & Operational Enhancements from PDF -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Key Policy Rules &amp; Operational Enhancements</span>
+          <span class="badge badge-gold">Extracted from Directorate Brochure</span>
+        </div>
+        <div id="policyRulesGrid" class="rules-grid"></div>
+      </div>
+
+      <!-- Directorate & Grievance Escalation -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Directorate &amp; Grievance Redressal</span>
+          <span class="badge badge-green">Toll-Free: 1800-266-6868</span>
+        </div>
+        <div class="kv-list">
+          <div class="kv-row"><span>Directorate Address</span><strong>Directorate of Postal Life Insurance, Chanakyapuri, New Delhi - 110021</strong></div>
+          <div class="kv-row"><span>Dak Bhavan / HQ Nodal</span><strong>DDG (PG), Department of Posts, Dak Bhavan, Sansad Marg, New Delhi - 110001</strong></div>
+          <div class="kv-row"><span>HQ Grievance Email</span><strong>ddgpgq@indiapost.gov.in</strong></div>
+          <div class="kv-row"><span>India Post Call Centre</span><strong>1800-266-6868</strong></div>
+          <div class="kv-row"><span>Official Portals</span><strong>indiapost.gov.in • ims.indiapost.gov.in/plicustomerportal/home • pgportal.gov.in</strong></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="app-footer">
-    <strong>Lucky Info</strong> • Open Source (MIT License) • Built for exact India Post POSB, PLI/RPLI &amp; Life Insurance comparison.
+    <strong>Lucky Info</strong> • Open Source (MIT License) • Contact: <strong>M. Lakshmipathi, Postal Assistant, Lankalakoderu SO</strong> (Cell: <a href="tel:8919009500" style="color:var(--red-700);font-weight:700;">8919009500</a>)
   </footer>
 
   <!-- Formulas & Rules Modal -->
@@ -255,15 +386,16 @@
       </div>
       <div class="kv-list">
         <div class="formula-box">
-          <strong>1. PLI &amp; RPLI Simple Reversionary Bonus</strong><br />
+          <strong>1. PLI &amp; RPLI Simple Reversionary Bonus (Verified 01.04.2022–2026)</strong><br />
           <code>Accrued Bonus = (Sum Assured / 1,000) × Bonus Rate × Policy Years</code><br />
-          PLI: Suraksha/Suvidha ₹76, Santosh/Yugal ₹52, Sumangal ₹48. RPLI: Gram Suraksha ₹60, Gram Suvidha ₹58, Gram Santosh ₹48, Gram Sumangal ₹47, Gram Priya ₹45.
+          PLI: Suraksha/Suvidha ₹76, Santosh/Yugal/Bal Jeevan Bima ₹52, Sumangal ₹48.<br />
+          RPLI: Gram Suraksha/Gram Suvidha ₹60, Gram Santosh/Gram Bal Jeevan Bima ₹48, Gram Sumangal/Gram Priya ₹45.
         </div>
         <div class="formula-box">
           <strong>2. PLI Terminal Bonus &amp; Official Rebates</strong><br />
           • Terminal Bonus (Santosh &amp; Suraksha, Term ≥ 20 yrs): <code>₹20 per ₹10,000 SA (Max ₹1,000)</code><br />
-          • Sum Assured Rebate: <code>₹1 per month per ₹20,000 SA</code><br />
-          • Advance Payment Rebate: <code>1% (Half-Yearly)</code>, <code>2% (Yearly)</code><br />
+          • High Sum Assured Rebate: <code>₹1 per month per ₹20,000 SA</code> (EA/WLA/AEA)<br />
+          • Advance Deposit Rebates: PLI <code>1% (6m) / 2% (12m)</code>; RPLI <code>0.5% (3m) / 1% (6m) / 2% (12m)</code><br />
           • GST on Individual Life Insurance: <code>0%</code> effective 22 Sep 2025.
         </div>
         <div class="formula-box">

@@ -249,9 +249,10 @@ window.LuckyCalculators = (function () {
 
     const { ratePer5000, isExactTable } = getRatePer5000Monthly(plan, age, term, payingTerm);
 
-    // Base Monthly Premium & Official Sum Assured Rebate (Rs 1/month per Rs 20,000 SA)
+    // Base Monthly Premium & Official Sum Assured Rebate (Rs 1/month per Rs 20,000 SA in EA/WLA/AEA)
     const grossMonthly = (sumAssured / 5000) * ratePer5000;
-    const saRebateMonthly = Math.floor(sumAssured / 20000) * 1;
+    const isChildPlan = plan.id === 'pli_bal_jeevan' || plan.id === 'rpli_bal_jeevan';
+    const saRebateMonthly = isChildPlan ? 0 : Math.floor(sumAssured / 20000) * 1;
     const netMonthly = Math.max(10, grossMonthly - saRebateMonthly);
 
     let monthsPerModal = 1;
@@ -259,6 +260,8 @@ window.LuckyCalculators = (function () {
     let freqLabel = 'Monthly';
     if (freq === 'quarterly') {
       monthsPerModal = 3;
+      // PDF Page 5: RPLI gives 0.5% rebate for 3 months advance deposit; PLI gives 0% for quarterly
+      advanceRebateRate = plan.category === 'RPLI' ? 0.005 : 0;
       freqLabel = 'Quarterly';
     } else if (freq === 'half_yearly') {
       monthsPerModal = 6;
@@ -317,6 +320,16 @@ window.LuckyCalculators = (function () {
 
     const totalMaturityBenefit = sumAssured + totalBonus + terminalBonus;
 
+    let medicalStatus = 'Medical Examination Mandatory';
+    if (isChildPlan) {
+      medicalStatus = 'No Medical Exam Necessary for Child';
+    } else if (plan.category === 'PLI') {
+      if (sumAssured <= 200000) medicalStatus = 'Non-Medical Eligible (PLI ≤ ₹2L regardless of age)';
+      else if (sumAssured <= 500000 && age <= 40) medicalStatus = 'Non-Medical Eligible (PLI ≤ ₹5L for age ≤ 40)';
+    } else if (plan.category === 'RPLI') {
+      if (sumAssured <= 100000 && age <= 35) medicalStatus = 'Non-Medical Eligible (RPLI ≤ ₹1L for age ≤ 35)';
+    }
+
     return {
       plan,
       age,
@@ -342,8 +355,21 @@ window.LuckyCalculators = (function () {
       terminalBonus,
       totalMaturityBenefit,
       netGain: totalMaturityBenefit - totalPremiumPaid,
+      medicalStatus,
       survivalBenefits
     };
+  }
+
+  function ageNextBirthday(dobStr) {
+    if (!dobStr) return null;
+    const dob = new Date(dobStr);
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let completed = now.getFullYear() - dob.getFullYear();
+    if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) {
+      completed -= 1;
+    }
+    return completed + 1;
   }
 
   /**
@@ -430,6 +456,7 @@ window.LuckyCalculators = (function () {
 
   return {
     formatINR,
+    ageNextBirthday,
     calculatePOSB,
     calculateInsurance,
     compareInsurers

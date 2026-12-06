@@ -18,13 +18,19 @@ An open-source, zero-dependency web application focused exclusively on **India P
    - Includes statutory min/max limit notices and year-by-year ledger schedules.
 
 2. **PLI & RPLI Insurance Calculator**
-   - Covers **PLI** (*Santosh, Suraksha, Suvidha, Sumangal, Yugal Suraksha*) and **RPLI** (*Gram Santosh, Gram Suraksha, Gram Suvidha, Gram Sumangal, Gram Priya*).
-   - Uses verified India Post tabular rates per ₹5,000 SA (ages 19–25 Santosh) and calibrated actuarial curves for other ages/plans.
-   - Applies official **Sum Assured Rebate** (`₹1/month per ₹20,000 SA`), **Advance Payment Rebates** (`1%` Half-Yearly, `2%` Yearly), **Terminal Bonus** (`₹20 per ₹10,000 SA`, max `₹1,000` for terms ≥ 20 yrs), **Money-Back Survival Payouts**, and **0% GST** on individual life insurance (effective 22 Sep 2025, with a pre-Sep 2025 GST toggle).
+   - Covers all 6 **PLI** plans (*Santosh, Suraksha, Suvidha, Sumangal, Yugal Suraksha, Bal Jeevan Bima*) and all 6 **RPLI** plans (*Gram Santosh, Gram Suraksha, Gram Suvidha, Gram Sumangal, Gram Priya, Gram Bal Jeevan Bima*).
+   - Uses verified India Post tabular rates per ₹5,000 SA (ages 19–25 Santosh) and calibrated actuarial curves for other ages/plans, plus official bonus rates verified against the [Dak Bima Sewa Portal](https://ims.indiapost.gov.in/plicustomerportal/home) and Directorate PDF (`PLI: ₹76/₹52/₹48`, `RPLI: ₹60/₹48/₹45`).
+   - Applies official **Sum Assured Rebate** (`₹1/month per ₹20,000 SA` on EA/WLA/AEA), **Advance Payment Rebates** (PLI `1%` 6m / `2%` 12m; RPLI `0.5%` 3m / `1%` 6m / `2%` 12m), **Terminal Bonus** (`₹20 per ₹10,000 SA`, max `₹1,000` for terms ≥ 20 yrs), **Medical vs. Non-Medical limits**, **Money-Back Survival Payouts**, and **0% GST** on individual life insurance (effective 22 Sep 2025, with a pre-Sep 2025 GST toggle).
 
-3. **Life Insurance Comparison (India Post vs. LIC & Private Insurers)**
+3. **Live Quote Generator**
+   - Generates an instant, printable proposal quote using Date of Birth (Age Next Birthday), medical exam eligibility, rebates, maturity projection, and direct post office advisor contact.
+
+4. **Life Insurance Comparison (India Post vs. LIC & Private Insurers)**
    - Compares **India Post PLI (Santosh)** and **RPLI (Gram Santosh)** against **LIC New Endowment (914)**, **LIC Jeevan Labh (936/736)**, **SBI Life Shubh Nivesh**, **HDFC Life Sanchay Par**, **ICICI Prudential Savings Suraksha**, and **Axis Max Life**.
    - Calculates annual/monthly premium, total outgo, bonus rate, projected maturity, annualized **IRR (%)**, IRDAI **Claim Settlement Ratio (CSR)**, and eligibility.
+
+5. **Citizen Charter & Contact**
+   - Official PLI/RPLI Citizen Charter service standards (15, 15, 10, 5, 15, 30, 90 days), portal announcements, policy rules (revival, late fee, loan/surrender, DigiLocker e-Bond), and local contact: **M. Lakshmipathi, Postal Assistant, Lankalakoderu SO (Cell: 8919009500)**.
 
 ## Running Locally
 

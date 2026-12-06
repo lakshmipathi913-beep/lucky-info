@@ -95,13 +95,11 @@
           <span>■ Principal Invested (${invPct}%)</span>
           <span style="color:var(--warning);font-weight:700;">■ Total Interest (${100 - invPct}%)</span>
         </div>
-
         <div class="kpi-grid">
           <div class="kpi-box"><span>Total Invested</span><strong>${fmt(res.invested, 2)}</strong></div>
           <div class="kpi-box"><span>Total Interest</span><strong style="color:var(--success);">${fmt(res.totalInterest, 2)}</strong></div>
           <div class="kpi-box"><span>${res.periodicPayout ? escapeHtml(res.periodicPayout.label) : 'Compounding'}</span><strong>${res.periodicPayout ? fmt(res.periodicPayout.value, 2) : escapeHtml(res.scheme.compounding)}</strong></div>
         </div>
-
         <div class="formula-box">
           <strong>Exact Formula &amp; Payout Rule:</strong> ${escapeHtml(res.scheme.payoutRule)}<br/>
           <code>${escapeHtml(res.scheme.formulaText)}</code>
@@ -123,6 +121,27 @@
     document.getElementById('posbScheduleTable').innerHTML = `
       <thead><tr><th>Year</th><th>Deposit</th><th>Interest</th><th>Balance / Principal</th></tr></thead>
       <tbody>${rows}</tbody>`;
+  }
+
+  // Shared helper for PLI / RPLI Target Options
+  function populatePlanTargets(plan, age, selectEl, labelEl) {
+    let options = [];
+    if (plan.modeType === 'maturityAge') {
+      labelEl.textContent = 'Maturity Age (Yrs)';
+      options = plan.maturityOptions.filter((m) => m >= age + 5);
+      if (!options.length) options = [60];
+      selectEl.innerHTML = options.map((m) => `<option value="${m}">${m} Years (Term ${m - age}y)</option>`).join('');
+      if (options.includes(55)) selectEl.value = '55';
+    } else if (plan.modeType === 'ceasingAge') {
+      labelEl.textContent = 'Premium Ceasing Age';
+      options = plan.ceasingOptions.filter((c) => c >= age + 5);
+      if (!options.length) options = [60];
+      selectEl.innerHTML = options.map((c) => `<option value="${c}">Cease at ${c} (Pay ${c - age}y, Cover till 80)</option>`).join('');
+      if (options.includes(58)) selectEl.value = '58';
+    } else {
+      labelEl.textContent = 'Policy Term';
+      selectEl.innerHTML = plan.termOptions.map((t) => `<option value="${t}">${t} Years</option>`).join('');
+    }
   }
 
   // 2. PLI & RPLI INSURANCE
@@ -155,7 +174,8 @@
 
     ageInput.min = plan.minAge;
     ageInput.max = plan.maxAge;
-    let age = Math.max(plan.minAge, Math.min(plan.maxAge, Number(ageInput.value) || 25));
+    const defaultAge = plan.minAge < 15 ? 10 : 25;
+    const age = Math.max(plan.minAge, Math.min(plan.maxAge, Number(ageInput.value) || defaultAge));
     ageInput.value = age;
 
     saInput.min = plan.minSA;
@@ -163,24 +183,7 @@
     if (Number(saInput.value) > plan.maxSA) saInput.value = plan.maxSA;
     if (Number(saInput.value) < plan.minSA) saInput.value = plan.minSA;
 
-    let options = [];
-    if (plan.modeType === 'maturityAge') {
-      targetLbl.textContent = 'Maturity Age (Yrs)';
-      options = plan.maturityOptions.filter((m) => m >= age + 5);
-      if (!options.length) options = [60];
-      targetSel.innerHTML = options.map((m) => `<option value="${m}">${m} Years (Term ${m - age}y)</option>`).join('');
-      if (options.includes(55)) targetSel.value = '55';
-    } else if (plan.modeType === 'ceasingAge') {
-      targetLbl.textContent = 'Premium Ceasing Age';
-      options = plan.ceasingOptions.filter((c) => c >= age + 5);
-      if (!options.length) options = [60];
-      targetSel.innerHTML = options.map((c) => `<option value="${c}">Cease at ${c} (Pay ${c - age}y, Cover till 80)</option>`).join('');
-      if (options.includes(58)) targetSel.value = '58';
-    } else {
-      targetLbl.textContent = 'Policy Term';
-      targetSel.innerHTML = plan.termOptions.map((t) => `<option value="${t}">${t} Years</option>`).join('');
-    }
-
+    populatePlanTargets(plan, age, targetSel, targetLbl);
     document.getElementById('insPlanSummary').textContent = plan.summary;
   }
 
@@ -218,6 +221,8 @@
       </div>`
       : '';
 
+    const advancePctLabel = res.advanceRebateRate > 0 ? (res.advanceRebateRate * 100).toFixed(res.advanceRebateRate === 0.005 ? 1 : 0) : '0';
+
     document.getElementById('insResultContainer').innerHTML = `
       <div class="hero-result">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
@@ -233,17 +238,19 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><span class="card-title">Exact Premium, Rebate &amp; Bonus Breakdown</span></div>
+        <div class="card-header"><span class="card-title">Exact Premium, Rebate, Medical &amp; Bonus Breakdown</span></div>
         <div class="kv-list">
           <div class="kv-row"><span>Entry Age / Maturity Age</span><strong>${res.age} yrs → ${res.maturityAge} yrs (${res.term}y cover, ${res.payingTerm}y pay)</strong></div>
           <div class="kv-row"><span>Sum Assured</span><strong>${fmt(res.sumAssured)}</strong></div>
+          <div class="kv-row"><span>Medical Requirement (PDF Rule)</span><strong>${escapeHtml(res.medicalStatus)}</strong></div>
           <div class="kv-row"><span>Tabular Monthly Rate (per ₹5,000 SA)</span><strong>₹${res.ratePer5000}</strong></div>
           <div class="kv-row"><span>Gross Monthly Premium</span><strong>${fmt(res.grossMonthly, 2)}</strong></div>
           <div class="kv-row"><span>Sum Assured Rebate (₹1 / ₹20,000 SA/mo)</span><strong style="color:var(--success);">- ${fmt(res.saRebateMonthly)}/mo</strong></div>
-          <div class="kv-row"><span>Advance Mode Rebate (${Math.round(res.advanceRebateRate * 100)}%)</span><strong style="color:var(--success);">- ${fmt(res.advanceRebateAmount)}</strong></div>
+          <div class="kv-row"><span>Advance Mode Rebate (${advancePctLabel}%)</span><strong style="color:var(--success);">- ${fmt(res.advanceRebateAmount)}</strong></div>
           <div class="kv-row"><span>GST (Individual Life Insurance)</span><strong>${res.gstYear1 > 0 ? fmt(res.gstYear1) + ' (Yr1) / ' + fmt(res.gstRenewal) + ' (Ren)' : '₹0 (0% Exempt Sep 2025+)'}</strong></div>
           <div class="kv-row"><span>Annual Bonus Addition</span><strong>${fmt(res.annualBonus)} / yr</strong></div>
           <div class="kv-row"><span>Terminal Bonus (Term ≥ 20y)</span><strong>${fmt(res.terminalBonus)}</strong></div>
+          <div class="kv-row"><span>Loan / Surrender Eligibility</span><strong>${res.plan.loanYears ? 'Loan after ' + res.plan.loanYears + 'y • Surrender after ' + res.plan.surrenderYears + 'y' : 'Not Available on AEA / Children'}</strong></div>
           <div class="kv-row"><span>Net Maturity Gain (Tax-Free 10(10D))</span><strong style="color:var(--success);">+${fmt(res.netGain)}</strong></div>
         </div>
       </div>
@@ -251,7 +258,94 @@
     `;
   }
 
-  // 3. INSURER COMPARISON (PLI / RPLI vs LIC & PRIVATE)
+  // 3. LIVE QUOTE GENERATOR
+  function syncQuoteTargets() {
+    const planId = document.getElementById('qPlan').value;
+    const plan = window.LUCKY_DATA.insurancePlans[planId];
+    const dobAge = window.LuckyCalculators.ageNextBirthday(document.getElementById('qDob').value) || 28;
+    const clampedAge = Math.max(plan.minAge, Math.min(plan.maxAge, dobAge));
+    const saInput = document.getElementById('qSA');
+    saInput.min = plan.minSA;
+    saInput.max = plan.maxSA;
+    if (Number(saInput.value) > plan.maxSA) saInput.value = plan.maxSA;
+    if (Number(saInput.value) < plan.minSA) saInput.value = plan.minSA;
+    populatePlanTargets(plan, clampedAge, document.getElementById('qTarget'), document.getElementById('qTargetLabel'));
+  }
+
+  function renderLiveQuote() {
+    const name = document.getElementById('qName').value.trim() || 'Valued Citizen';
+    const dobStr = document.getElementById('qDob').value;
+    const rawAge = window.LuckyCalculators.ageNextBirthday(dobStr) || 28;
+    const mobileOrPin = document.getElementById('qMobile').value.trim() || '—';
+    const planId = document.getElementById('qPlan').value;
+    const plan = window.LUCKY_DATA.insurancePlans[planId];
+    const clampedAge = Math.max(plan.minAge, Math.min(plan.maxAge, rawAge));
+    const targetVal = Number(document.getElementById('qTarget').value);
+
+    const res = window.LuckyCalculators.calculateInsurance({
+      planId,
+      sumAssured: document.getElementById('qSA').value,
+      age: clampedAge,
+      targetAge: plan.modeType !== 'fixedTerm' ? targetVal : undefined,
+      fixedTerm: plan.modeType === 'fixedTerm' ? targetVal : undefined,
+      frequency: document.getElementById('qFreq').value,
+      includeLegacyGst: false
+    });
+
+    const fmt = window.LuckyCalculators.formatINR;
+    const adv = window.LUCKY_DATA.contactAdvisor;
+    const quoteRef = 'LIQ-' + String(Date.now()).slice(-6);
+    const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const ageNote = rawAge !== clampedAge ? ` (adjusted from ${rawAge} to plan range ${plan.minAge}–${plan.maxAge})` : '';
+
+    document.getElementById('quotePreviewContainer').innerHTML = `
+      <div class="card" id="printableQuoteCard">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Official-Style Live Quote • ${escapeHtml(quoteRef)}</span>
+            <div style="font-size:11px;color:var(--text-muted);">Generated on ${escapeHtml(todayStr)} • Valid for India Post ${escapeHtml(res.plan.category)}</div>
+          </div>
+          <span class="badge badge-green">0% GST</span>
+        </div>
+
+        <div class="hero-result" style="margin-bottom:12px;">
+          <div class="hero-result-label">${escapeHtml(res.plan.name)} — ${escapeHtml(res.freqLabel)} Installment</div>
+          <div class="hero-result-value">${fmt(res.modalPayableYear1)}</div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><span>Sum Assured</span><strong>${fmt(res.sumAssured)}</strong></div>
+            <div class="kpi-box"><span>Accrued Bonus (₹${res.plan.bonusPer1000}/1k)</span><strong style="color:var(--success);">${fmt(res.totalBonus)}</strong></div>
+            <div class="kpi-box"><span>Est. Maturity Value</span><strong style="color:var(--red-700);">${fmt(res.totalMaturityBenefit)}</strong></div>
+          </div>
+        </div>
+
+        <div class="kv-list">
+          <div class="kv-row"><span>Proposer Name</span><strong>${escapeHtml(name)}</strong></div>
+          <div class="kv-row"><span>Age Next Birthday</span><strong>${res.age} yrs${escapeHtml(ageNote)}</strong></div>
+          <div class="kv-row"><span>Mobile / PIN</span><strong>${escapeHtml(mobileOrPin)}</strong></div>
+          <div class="kv-row"><span>Policy Term / Paying Term</span><strong>${res.term} yrs cover / ${res.payingTerm} yrs pay (Maturity Age ${res.maturityAge})</strong></div>
+          <div class="kv-row"><span>Medical Eligibility</span><strong>${escapeHtml(res.medicalStatus)}</strong></div>
+          <div class="kv-row"><span>Total Premium Outgo</span><strong>${fmt(res.totalPremiumPaid)}</strong></div>
+          <div class="kv-row"><span>Terminal Bonus</span><strong>${fmt(res.terminalBonus)}</strong></div>
+          <div class="kv-row"><span>Tax Benefit</span><strong>Sec 80C Premium Deduction &amp; Sec 10(10D) Maturity</strong></div>
+        </div>
+
+        <div class="formula-box" style="margin-top:12px;">
+          <strong>Post Office Contact for Proposal / Policy Assistance:</strong><br/>
+          <strong>${escapeHtml(adv.name)}</strong>, ${escapeHtml(adv.designation)}, ${escapeHtml(adv.office)} • Cell: <strong>${escapeHtml(adv.phone)}</strong>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;" class="no-print">
+          <button type="button" id="printQuoteBtn" class="btn-outline">Print / Save PDF</button>
+          <a href="tel:${escapeHtml(adv.phone)}" class="btn-gold">Call ${escapeHtml(adv.phone)}</a>
+          <a href="${escapeHtml(adv.portalUrl)}" target="_blank" rel="noopener" class="btn-outline">Open Official Portal ↗</a>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('printQuoteBtn').addEventListener('click', () => window.print());
+  }
+
+  // 4. INSURER COMPARISON
   function renderComparison() {
     const age = document.getElementById('cmpAge').value;
     const term = document.getElementById('cmpTerm').value;
@@ -275,10 +369,7 @@
       .map(
         (r) => `
       <tr class="${r.id.startsWith('pli') ? 'highlight-row' : ''}">
-        <td>
-          <strong>${escapeHtml(r.insurer)}</strong><br/>
-          <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(r.plan)}</span>
-        </td>
+        <td><strong>${escapeHtml(r.insurer)}</strong><br/><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(r.plan)}</span></td>
         <td>${escapeHtml(r.sector)}</td>
         <td><strong>${fmt(r.annualPremium)}</strong><br/><span style="font-size:10.5px;color:var(--text-muted);">~${fmt(r.monthlyApprox)}/mo (${r.payingYears}y pay)</span></td>
         <td>${fmt(r.totalPaid)}</td>
@@ -292,20 +383,49 @@
       .join('');
 
     document.getElementById('compareTable').innerHTML = `
-      <thead>
-        <tr>
-          <th>Insurer &amp; Plan</th>
-          <th>Sector</th>
-          <th>Annual Premium</th>
-          <th>Total Paid</th>
-          <th>Bonus Rate</th>
-          <th>Est. Maturity</th>
-          <th>Est. IRR</th>
-          <th>CSR (IRDAI)</th>
-          <th>Eligibility &amp; Cap</th>
-        </tr>
-      </thead>
+      <thead><tr><th>Insurer &amp; Plan</th><th>Sector</th><th>Annual Premium</th><th>Total Paid</th><th>Bonus Rate</th><th>Est. Maturity</th><th>Est. IRR</th><th>CSR (IRDAI)</th><th>Eligibility &amp; Cap</th></tr></thead>
       <tbody>${rows}</tbody>`;
+  }
+
+  // 5. CITIZEN CHARTER & PORTAL INFO
+  function renderCharterSection() {
+    const charterRows = window.LUCKY_DATA.citizenCharter
+      .map(
+        (c) => `
+      <tr>
+        <td><strong>${c.sl}</strong></td>
+        <td style="white-space:normal;min-width:190px;"><strong>${escapeHtml(c.work)}</strong></td>
+        <td style="white-space:normal;min-width:210px;">${escapeHtml(c.desc)}</td>
+        <td><span class="badge badge-red">${escapeHtml(c.days)}</span></td>
+      </tr>`
+      )
+      .join('');
+    document.getElementById('charterTable').innerHTML = `
+      <thead><tr><th>Sl. No.</th><th>Nature of Work</th><th>Qualifying Description</th><th>Service Standard</th></tr></thead>
+      <tbody>${charterRows}</tbody>`;
+
+    document.getElementById('portalAnnouncementsList').innerHTML = window.LUCKY_DATA.portalAnnouncements
+      .map(
+        (a) => `
+      <div class="kv-row" style="flex-direction:column;gap:3px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong>${escapeHtml(a.title)}</strong>
+          <span class="badge badge-blue">${escapeHtml(a.badge)} • ${escapeHtml(a.date)}</span>
+        </div>
+        <span>${escapeHtml(a.desc)}</span>
+      </div>`
+      )
+      .join('');
+
+    document.getElementById('policyRulesGrid').innerHTML = window.LUCKY_DATA.policyRulesHighlights
+      .map(
+        (r) => `
+      <div class="formula-box" style="margin-top:0;">
+        <strong>${escapeHtml(r.title)}</strong><br/>
+        <span>${escapeHtml(r.text)}</span>
+      </div>`
+      )
+      .join('');
   }
 
   function init() {
@@ -324,46 +444,36 @@
     document.getElementById('closeFormulasBtn').addEventListener('click', () => modal.classList.remove('open'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
-    // POSB Wiring
+    // POSB
     renderAllPosbRatesTable();
     syncPosbDefaults(true);
     renderPOSBResult();
+    document.getElementById('posbScheme').addEventListener('change', () => { syncPosbDefaults(true); renderPOSBResult(); });
+    document.getElementById('posbForm').addEventListener('submit', (e) => { e.preventDefault(); renderPOSBResult(); });
 
-    document.getElementById('posbScheme').addEventListener('change', () => {
-      syncPosbDefaults(true);
-      renderPOSBResult();
-    });
-    document.getElementById('posbForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      renderPOSBResult();
-    });
-
-    // PLI/RPLI Wiring
+    // PLI / RPLI
     renderBonusRatesTable();
     syncInsPlanControls();
     renderInsuranceResult();
-
-    document.getElementById('insPlan').addEventListener('change', () => {
-      syncInsPlanControls();
-      renderInsuranceResult();
-    });
-    document.getElementById('insAge').addEventListener('change', () => {
-      syncInsPlanControls();
-      renderInsuranceResult();
-    });
+    document.getElementById('insPlan').addEventListener('change', () => { syncInsPlanControls(); renderInsuranceResult(); });
+    document.getElementById('insAge').addEventListener('change', () => { syncInsPlanControls(); renderInsuranceResult(); });
     document.getElementById('insLegacyGst').addEventListener('change', renderInsuranceResult);
-    document.getElementById('insForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      renderInsuranceResult();
-    });
+    document.getElementById('insForm').addEventListener('submit', (e) => { e.preventDefault(); renderInsuranceResult(); });
 
-    // Comparison Wiring
+    // Live Quote
+    syncQuoteTargets();
+    renderLiveQuote();
+    document.getElementById('qPlan').addEventListener('change', () => { syncQuoteTargets(); renderLiveQuote(); });
+    document.getElementById('qDob').addEventListener('change', () => { syncQuoteTargets(); renderLiveQuote(); });
+    document.getElementById('quoteForm').addEventListener('submit', (e) => { e.preventDefault(); renderLiveQuote(); });
+
+    // Compare
     renderComparison();
     document.getElementById('cmpLegacyGst').addEventListener('change', renderComparison);
-    document.getElementById('compareForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      renderComparison();
-    });
+    document.getElementById('compareForm').addEventListener('submit', (e) => { e.preventDefault(); renderComparison(); });
+
+    // Citizen Charter & Portal Info
+    renderCharterSection();
   }
 
   document.addEventListener('DOMContentLoaded', init);
