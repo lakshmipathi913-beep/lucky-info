@@ -1,6 +1,12 @@
 .DS_Store
 Thumbs.db
 *.log
+*.apk
 node_modules/
 dist/
 .env
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+
