@@ -24,10 +24,14 @@ public class MainActivity extends Activity {
         }
 
         webView = new WebView(this);
+        webView.setFitsSystemWindows(true);
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setBuiltInZoomControls(false);
 
         webView.setWebViewClient(new WebViewClient() {
@@ -48,7 +52,7 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
-        webView.loadUrl("file:///android_asset/www/index.html");
+        webView.loadUrl("file:///android_asset/index.html");
     }
 
     @Override
