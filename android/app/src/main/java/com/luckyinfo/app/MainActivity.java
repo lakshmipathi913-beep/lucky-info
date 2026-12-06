@@ -47,10 +47,14 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
     private WebView webView;
     private LinearLayout portalOverlay;
+    private LinearLayout portalHeader;
     private WebView portalWebView;
     private TextView portalTitleView;
     private ProgressBar portalProgress;
     private String pendingTrackId = "";
+    private String pendingJsAfterLoad = "";
+    private String currentPortalBaseUrl = "";
+    private boolean isInlineDocked = false;
 
     private int dp(int value) {
         return Math.round(TypedValue.applyDimension(
@@ -72,7 +76,9 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                isInlineDocked = false;
                 pendingTrackId = trackId != null ? trackId.trim().toUpperCase() : "";
+                pendingJsAfterLoad = "";
                 if (!pendingTrackId.isEmpty()) {
                     try {
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -83,20 +89,57 @@ public class MainActivity extends Activity {
                     } catch (Exception ignored) {
                     }
                 }
+                FrameLayout.LayoutParams fullLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                );
+                portalOverlay.setLayoutParams(fullLp);
+                portalHeader.setVisibility(View.VISIBLE);
                 portalTitleView.setText(title != null && !title.isEmpty() ? title : "India Post Official Portal");
                 portalProgress.setProgress(10);
                 portalProgress.setVisibility(View.VISIBLE);
                 portalOverlay.setVisibility(View.VISIBLE);
+                currentPortalBaseUrl = url;
                 portalWebView.loadUrl(url);
             }
         });
     }
 
     private void closeEmbeddedPortal() {
+        isInlineDocked = false;
         portalOverlay.setVisibility(View.GONE);
         portalWebView.stopLoading();
         portalWebView.loadUrl("about:blank");
+        currentPortalBaseUrl = "";
         pendingTrackId = "";
+        pendingJsAfterLoad = "";
+    }
+
+    private void injectTrackAndJs(WebView view, String url) {
+        if (view == null || url == null) return;
+        if (!pendingTrackId.isEmpty() && url.contains("indiapost.gov.in")) {
+            final String safeId = pendingTrackId.replaceAll("[^A-Z0-9]", "");
+            String js = "(function(){try{"
+                + "var els=document.querySelectorAll('input[type=\"text\"],input:not([type])');"
+                + "for(var i=0;i<els.length;i++){"
+                + "var p=(els[i].placeholder||'')+' '+(els[i].name||'')+' '+(els[i].id||'');"
+                + "if(/track|consign|article|number/i.test(p)){"
+                + "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;"
+                + "setter.call(els[i],'" + safeId + "');"
+                + "els[i].dispatchEvent(new Event('input',{bubbles:true}));"
+                + "els[i].dispatchEvent(new Event('change',{bubbles:true}));"
+                + "break;}}}catch(e){}})();";
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                view.evaluateJavascript(js, null);
+            }
+            pendingTrackId = "";
+        }
+        if (!pendingJsAfterLoad.isEmpty()) {
+            final String execJs = pendingJsAfterLoad;
+            pendingJsAfterLoad = "";
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                view.evaluateJavascript(execJs, null);
+            }
+        }
     }
 
     private String sanitizePdfName(String fileName) {
@@ -172,6 +215,97 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openPortal(String url, String title, String trackId) {
             openEmbeddedPortal(url, title, trackId);
+        }
+
+        @JavascriptInterface
+        public void dockInline(final String url, final float left, final float top, final float width, final float height, final float vw, final float vh, final String trackId, final String jsCommand, final boolean forceReload) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    int rootW = webView.getWidth();
+                    int rootH = webView.getHeight();
+                    if (rootW <= 0 || rootH <= 0 || vw <= 0 || vh <= 0) return;
+
+                    int pxL = Math.max(0, Math.round((left / vw) * rootW));
+                    int pxT = Math.max(0, Math.round((top / vh) * rootH));
+                    int pxW = Math.max(100, Math.min(rootW - pxL, Math.round((width / vw) * rootW)));
+                    int pxH = Math.max(120, Math.min(rootH - pxT, Math.round((height / vh) * rootH)));
+
+                    isInlineDocked = true;
+                    portalHeader.setVisibility(View.GONE);
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(pxW, pxH);
+                    lp.leftMargin = pxL;
+                    lp.topMargin = pxT;
+                    portalOverlay.setLayoutParams(lp);
+                    portalOverlay.setVisibility(View.VISIBLE);
+
+                    pendingTrackId = trackId != null ? trackId.trim().toUpperCase() : "";
+                    pendingJsAfterLoad = jsCommand != null ? jsCommand : "";
+
+                    String loadedUrl = portalWebView.getUrl();
+                    boolean sameDomainLoaded = loadedUrl != null && !loadedUrl.equals("about:blank")
+                        && url.equals(currentPortalBaseUrl);
+
+                    if (!sameDomainLoaded || forceReload) {
+                        currentPortalBaseUrl = url;
+                        portalProgress.setProgress(15);
+                        portalProgress.setVisibility(View.VISIBLE);
+                        portalWebView.loadUrl(url);
+                    } else {
+                        injectTrackAndJs(portalWebView, loadedUrl);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void hideInline() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (isInlineDocked) {
+                        portalOverlay.setVisibility(View.GONE);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void portalGoBack() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (portalWebView != null && portalWebView.canGoBack()) {
+                        portalWebView.goBack();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void portalReload() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (portalWebView != null) {
+                        portalProgress.setProgress(15);
+                        portalProgress.setVisibility(View.VISIBLE);
+                        portalWebView.reload();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void runInPortal(final String js) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (portalWebView != null && js != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                        portalWebView.evaluateJavascript(js, null);
+                    }
+                }
+            });
         }
 
         @JavascriptInterface
@@ -308,17 +442,17 @@ public class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
-        // 2. Embedded Native Official India Post Portal Overlay
+        // 2. Embedded Native Official India Post Portal (supports both inline slot dock & fullscreen)
         portalOverlay = new LinearLayout(this);
         portalOverlay.setOrientation(LinearLayout.VERTICAL);
         portalOverlay.setBackgroundColor(Color.WHITE);
         portalOverlay.setVisibility(View.GONE);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setBackgroundColor(0xFF991B1B);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), dp(8), dp(8), dp(8));
+        portalHeader = new LinearLayout(this);
+        portalHeader.setOrientation(LinearLayout.HORIZONTAL);
+        portalHeader.setBackgroundColor(0xFF991B1B);
+        portalHeader.setGravity(Gravity.CENTER_VERTICAL);
+        portalHeader.setPadding(dp(8), dp(8), dp(8), dp(8));
 
         TextView backBtn = new TextView(this);
         backBtn.setText("\u2190 App");
@@ -333,7 +467,7 @@ public class MainActivity extends Activity {
                 closeEmbeddedPortal();
             }
         });
-        header.addView(backBtn);
+        portalHeader.addView(backBtn);
 
         portalTitleView = new TextView(this);
         portalTitleView.setText("India Post Official Portal");
@@ -344,7 +478,7 @@ public class MainActivity extends Activity {
         portalTitleView.setEllipsize(TextUtils.TruncateAt.END);
         portalTitleView.setPadding(dp(10), 0, dp(8), 0);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        header.addView(portalTitleView, titleLp);
+        portalHeader.addView(portalTitleView, titleLp);
 
         TextView reloadBtn = new TextView(this);
         reloadBtn.setText("\u21BB");
@@ -358,7 +492,7 @@ public class MainActivity extends Activity {
                 portalWebView.reload();
             }
         });
-        header.addView(reloadBtn);
+        portalHeader.addView(reloadBtn);
 
         TextView extBtn = new TextView(this);
         extBtn.setText("\u2197");
@@ -378,9 +512,9 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        header.addView(extBtn);
+        portalHeader.addView(extBtn);
 
-        portalOverlay.addView(header, new LinearLayout.LayoutParams(
+        portalOverlay.addView(portalHeader, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
@@ -431,23 +565,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (!pendingTrackId.isEmpty() && url != null && url.contains("indiapost.gov.in")) {
-                    final String safeId = pendingTrackId.replaceAll("[^A-Z0-9]", "");
-                    String js = "(function(){try{"
-                        + "var els=document.querySelectorAll('input[type=\"text\"],input:not([type])');"
-                        + "for(var i=0;i<els.length;i++){"
-                        + "var p=(els[i].placeholder||'')+' '+(els[i].name||'')+' '+(els[i].id||'');"
-                        + "if(/track|consign|article|number/i.test(p)){"
-                        + "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;"
-                        + "setter.call(els[i],'" + safeId + "');"
-                        + "els[i].dispatchEvent(new Event('input',{bubbles:true}));"
-                        + "els[i].dispatchEvent(new Event('change',{bubbles:true}));"
-                        + "break;}}}catch(e){}})();";
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                        view.evaluateJavascript(js, null);
-                    }
-                    pendingTrackId = "";
-                }
+                injectTrackAndJs(view, url);
             }
         });
 
@@ -468,8 +586,10 @@ public class MainActivity extends Activity {
         if (portalOverlay != null && portalOverlay.getVisibility() == View.VISIBLE) {
             if (portalWebView != null && portalWebView.canGoBack()) {
                 portalWebView.goBack();
-            } else {
+            } else if (!isInlineDocked) {
                 closeEmbeddedPortal();
+            } else {
+                webView.evaluateJavascript("window.LuckyNavHome && window.LuckyNavHome();", null);
             }
             return;
         }

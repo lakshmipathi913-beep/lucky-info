@@ -112,6 +112,18 @@
           </button>
         </div>
 
+        <!-- e-Post Office Customer Store Banner -->
+        <button type="button" class="epost-home-card" data-nav="epost">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="blush-icon">🛒</div>
+            <div>
+              <strong>e-Post Office — Buy Stamps &amp; Products</strong>
+              <span>Commemorative • My Stamp • Ganga Jal • National Flag • e-IPO</span>
+            </div>
+          </div>
+          <span class="btn-red-sm" style="flex-shrink:0;">Shop</span>
+        </button>
+
         <!-- 3x2 Dak Sewa Quick Service Grid -->
         <div class="grid-3">
           <button type="button" class="tile-card" data-nav="calculators" data-calctab="savings">
@@ -156,60 +168,38 @@
         </div>
       </section>
 
-      <!-- 2. TRACK N TRACE (Original India Post Live + Format Decoder) -->
+      <!-- 2. TRACK N TRACE (Embedded Live India Post Inside App Without Redirecting) -->
       <section id="screen-track" class="screen">
         <div class="mode-switch-bar">
-          <button type="button" class="mode-switch-btn active" data-nav="track">📦 Track Consignment</button>
-          <button type="button" class="mode-switch-btn" data-nav="pincode">📍 Pincode &amp; PO Directory</button>
+          <button type="button" class="mode-switch-btn active" data-nav="track">📦 Live Track</button>
+          <button type="button" class="mode-switch-btn" data-nav="pincode">📍 Pincode &amp; PO</button>
+          <button type="button" class="mode-switch-btn" data-nav="epost">🛒 e-Post Store</button>
         </div>
 
-        <div class="card">
-          <div class="card-title">
-            <span>Track N Trace — Original India Post</span>
-            <span class="badge badge-green"><span class="live-pulse"></span>Live Portal</span>
-          </div>
-          <form id="trackForm">
-            <div class="form-group">
-              <label class="form-label" for="trackInput">Consignment / Article / e-MO Number (13 chars)</label>
-              <div style="display: flex; gap: 8px;">
-                <input id="trackInput" class="form-control" type="text" placeholder="e.g. EE123456789IN" style="text-transform: uppercase;" />
-                <button class="btn-primary" type="submit" style="width: auto; padding: 0 16px;">Track Live</button>
-              </div>
-            </div>
+        <div class="embed-toolbar-card">
+          <form id="trackForm" style="display:flex;gap:6px;align-items:center;">
+            <input id="trackInput" class="form-control" type="text" placeholder="Article / e-MO No. (e.g. EE123456789IN)" style="text-transform: uppercase; padding: 7px 10px; font-size: 12.5px;" />
+            <button class="btn-primary" type="submit" style="width: auto; padding: 7px 14px; font-size: 12px; white-space: nowrap;">Track</button>
           </form>
-          <p class="help-hint" style="margin-bottom: 8px;">Enter your real Consignment No. &amp; tap <strong>Track Live</strong> to copy &amp; open the genuine India Post Tracker embedded inside the app (with India Post's live captcha &amp; real-time events).</p>
-          <div class="chip-row">
-            <button type="button" class="chip" data-sample-track="EE123456789IN">Sample: EE123456789IN</button>
-            <button type="button" class="chip" data-sample-track="RK987654321IN">Sample: RK987654321IN</button>
-            <button type="button" class="chip" data-sample-track="CP456123789IN">Sample: CP456123789IN</button>
-            <button type="button" class="chip" data-sample-track="EM112233445IN">Sample: EM112233445IN</button>
+          <div class="embed-mini-actions">
+            <button type="button" class="mini-pill-btn active" data-track-mode="article">📦 Consignment</button>
+            <button type="button" class="mini-pill-btn" data-track-mode="moneyorder">💸 e-MO</button>
+            <button type="button" class="mini-pill-btn" data-track-mode="complaints">📝 Complaint</button>
+            <button type="button" class="mini-pill-btn" id="trackDecodeToggleBtn">🔍 S10 / Sample</button>
+            <button type="button" class="mini-pill-btn" id="trackBackPortalBtn" title="Portal Back">←</button>
+            <button type="button" class="mini-pill-btn" id="trackReloadPortalBtn" title="Reload Portal">↻</button>
           </div>
         </div>
 
-        <div id="trackResultContainer"></div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>Official India Post Tracking Facilities</span>
-            <span class="badge badge-blue">indiapost.gov.in</span>
-          </div>
-          <div class="portal-quick-grid">
-            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/" data-portal-title="India Post • Track Consignment">
-              <span>📦</span>
-              <div>Track Consignment<small>Speed Post / Reg / Parcel</small></div>
-            </button>
-            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/track-result/moneyorder" data-portal-title="India Post • Track e-MO">
-              <span>💸</span>
-              <div>Track Money Order<small>e-MO PNR Status</small></div>
-            </button>
-            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/track-result/complaints" data-portal-title="India Post • Track Complaint">
-              <span>📝</span>
-              <div>Track Complaint<small>Grievance Status</small></div>
-            </button>
-            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/locate-postoffice" data-portal-title="India Post • Locate Post Office">
-              <span>📍</span>
-              <div>Locate Post Office<small>Official India Post</small></div>
-            </button>
+        <div id="trackPortalSlot" class="embed-portal-slot">
+          <div style="padding: 10px;">
+            <div class="chip-row" style="margin-bottom: 10px;">
+              <button type="button" class="chip" data-sample-track="EE123456789IN">Sample: EE123456789IN</button>
+              <button type="button" class="chip" data-sample-track="RK987654321IN">Sample: RK987654321IN</button>
+              <button type="button" class="chip" data-sample-track="CP456123789IN">Sample: CP456123789IN</button>
+              <button type="button" class="chip" data-sample-track="EM112233445IN">Sample: EM112233445IN</button>
+            </div>
+            <div id="trackResultContainer"></div>
           </div>
         </div>
       </section>
@@ -217,8 +207,9 @@
       <!-- 2B. REAL-TIME PINCODE & POST OFFICE DIRECTORY -->
       <section id="screen-pincode" class="screen">
         <div class="mode-switch-bar">
-          <button type="button" class="mode-switch-btn" data-nav="track">📦 Track Consignment</button>
-          <button type="button" class="mode-switch-btn active" data-nav="pincode">📍 Pincode &amp; PO Directory</button>
+          <button type="button" class="mode-switch-btn" data-nav="track">📦 Live Track</button>
+          <button type="button" class="mode-switch-btn active" data-nav="pincode">📍 Pincode &amp; PO</button>
+          <button type="button" class="mode-switch-btn" data-nav="epost">🛒 e-Post Store</button>
         </div>
 
         <div class="card">
@@ -278,6 +269,46 @@
         </div>
       </section>
 
+      <!-- 2C. e-POST OFFICE CUSTOMER STORE (Buy Stamps & Postal Products Inside App) -->
+      <section id="screen-epost" class="screen">
+        <div class="mode-switch-bar">
+          <button type="button" class="mode-switch-btn" data-nav="track">📦 Live Track</button>
+          <button type="button" class="mode-switch-btn" data-nav="pincode">📍 Pincode &amp; PO</button>
+          <button type="button" class="mode-switch-btn active" data-nav="epost">🛒 e-Post Store</button>
+        </div>
+
+        <div class="embed-toolbar-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+            <strong style="font-size:12px;color:var(--red-700);">🛒 e-Post Office — Buy Stamps &amp; Products</strong>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="mini-pill-btn" id="epostBackPortalBtn" title="Back">←</button>
+              <button type="button" class="mini-pill-btn" id="epostReloadPortalBtn" title="Reload">↻</button>
+              <button type="button" class="mini-pill-btn" id="epostCatalogToggleBtn">🛍️ Catalog</button>
+            </div>
+          </div>
+          <div class="chip-strip" id="epostCatChips">
+            <button type="button" class="chip active" data-epost-action="home">🏠 All Products</button>
+            <button type="button" class="chip" data-epost-action="cat:8">✉️ Definitive Stamps</button>
+            <button type="button" class="chip" data-epost-action="cat:4">🏛️ Commemorative Fullsheet</button>
+            <button type="button" class="chip" data-epost-action="cat:6">🖼️ Customized My Stamp</button>
+            <button type="button" class="chip" data-epost-action="cat:42">🪔 Shri Ram Temple</button>
+            <button type="button" class="chip" data-epost-action="cat:16">📜 Miniature Sheets</button>
+            <button type="button" class="chip" data-epost-action="cat:35">💧 Ganga Jal</button>
+            <button type="button" class="chip" data-epost-action="cat:36">🇮🇳 National Flag</button>
+            <button type="button" class="chip" data-epost-action="cat:37">✉️ First Day Cover</button>
+            <button type="button" class="chip" data-epost-action="cat:38">🎁 Presentation Pack</button>
+            <button type="button" class="chip" data-epost-action="cat:9">📚 Books &amp; Postcards</button>
+            <button type="button" class="chip" data-epost-action="eipo">💳 e-IPO</button>
+            <button type="button" class="chip" data-epost-action="login">👤 Login / Cart</button>
+            <button type="button" class="chip" data-epost-action="orders">📦 My Orders</button>
+          </div>
+        </div>
+
+        <div id="epostPortalSlot" class="embed-portal-slot">
+          <div id="epostWebCatalog" style="padding: 10px;"></div>
+        </div>
+      </section>
+
       <!-- 3. SERVICES TAB (Dak Sewa Floating Pill Grid) -->
       <section id="screen-services" class="screen">
         <div class="pill-section">
@@ -290,6 +321,7 @@
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="compare"><div class="blush-icon">⚖️</div><span class="tile-label">Compare LIC &amp; Private</span></button>
             <button type="button" class="tile-card" data-nav="track"><div class="blush-icon">📦</div><span class="tile-label">Track N Trace</span></button>
             <button type="button" class="tile-card" data-nav="pincode"><div class="blush-icon">📍</div><span class="tile-label">Pincode &amp; PO</span></button>
+            <button type="button" class="tile-card" data-nav="epost"><div class="blush-icon">🛒</div><span class="tile-label">Buy Stamps / ePost</span></button>
             <button type="button" class="tile-card" data-nav="telugu"><div class="blush-icon">తె</div><span class="tile-label">తెలుగు పథకాలు</span></button>
             <button type="button" class="tile-card" data-nav="charter"><div class="blush-icon">📜</div><span class="tile-label">Citizen Charter</span></button>
             <button type="button" class="tile-card" id="svcBonusBtn"><div class="blush-icon">📊</div><span class="tile-label">PDF Bonus &amp; Rules</span></button>

@@ -16,6 +16,90 @@
   let activePincodeSource = 'live';
   let activePincodeQuery = '';
   let activeBranchFilter = 'ALL';
+  let activeScreenId = 'home';
+  let trackPortalMode = 'article';
+  let trackDecodeView = false;
+  let epostCatalogView = false;
+
+  const EPOST_CATALOG = [
+    { title: 'Definitive Stamps', desc: 'Everyday postage stamps issued by Department of Posts for regular mail & parcel.', action: 'cat:8', icon: '✉️' },
+    { title: 'Commemorative Fullsheet', desc: 'Collectible commemorative postage stamp sheets on Indian heritage & icons.', action: 'cat:4', icon: '🏛️' },
+    { title: 'Customized My Stamp', desc: 'Personalized postage stamps featuring your photo or occasion alongside India Post theme.', action: 'cat:6', icon: '🖼️' },
+    { title: 'Shri Ram Temple Stamps', desc: 'Special commemorative postage stamps dedicated to Shri Ram Janmbhoomi Temple.', action: 'cat:42', icon: '🪔' },
+    { title: 'Miniature Sheets', desc: 'Limited-edition philatelic miniature sheets printed at India Security Press.', action: 'cat:16', icon: '📜' },
+    { title: 'Souvenir & Sheetlets', desc: 'Collector souvenir sheets and thematic sheetlets from Philately Division.', action: 'cat:19', icon: '🎴' },
+    { title: 'Ganga Jal (Gangotri)', desc: 'Bottled holy Ganga Jal supplied by India Post directly to your doorstep.', action: 'cat:35', icon: '💧' },
+    { title: 'National Flag', desc: 'Har Ghar Tiranga / official Indian National Flag supplied via e-Post Office.', action: 'cat:36', icon: '🇮🇳' },
+    { title: 'First Day Covers & Packs', desc: 'Official FDCs cancelled on issue day & curated presentation packs.', action: 'cat:37', icon: '✉️' },
+    { title: 'Books & Postcards', desc: 'Philately books, Picture Postcards, Maxim Cards & Ancillaries.', action: 'cat:9', icon: '📚' },
+    { title: 'e-IPO (Postal Order)', desc: 'Purchase Electronic Indian Postal Order online for RTI & fee payments.', action: 'eipo', icon: '💳' },
+    { title: 'Cart & Order History', desc: 'Sign in with mobile/email OTP to manage cart and track postal orders.', action: 'login', icon: '🛒' }
+  ];
+
+  function hasAndroidInline() {
+    return Boolean(window.AndroidPortal && typeof window.AndroidPortal.dockInline === 'function');
+  }
+
+  function getTrackPortalUrl(mode) {
+    if (mode === 'moneyorder') return 'https://www.indiapost.gov.in/track-result/moneyorder';
+    if (mode === 'complaints') return 'https://www.indiapost.gov.in/track-result/complaints';
+    return 'https://www.indiapost.gov.in/';
+  }
+
+  function hideInlinePortal() {
+    if (window.AndroidPortal && typeof window.AndroidPortal.hideInline === 'function') {
+      window.AndroidPortal.hideInline();
+    }
+  }
+
+  function syncInlinePortal(opts) {
+    const o = opts || {};
+    const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');
+    const isEmbedScreen = activeScreenId === 'track' || activeScreenId === 'epost';
+    const appContent = document.querySelector('.app-content');
+    appContent.classList.toggle('embed-mode', isEmbedScreen);
+    document.getElementById('screen-track').classList.toggle('embed-active', activeScreenId === 'track');
+    document.getElementById('screen-epost').classList.toggle('embed-active', activeScreenId === 'epost');
+
+    if (!hasAndroidInline() || modalOpen || !isEmbedScreen) {
+      hideInlinePortal();
+      return;
+    }
+    if (activeScreenId === 'track' && trackDecodeView) {
+      hideInlinePortal();
+      return;
+    }
+    if (activeScreenId === 'epost' && epostCatalogView) {
+      hideInlinePortal();
+      return;
+    }
+
+    const slotId = activeScreenId === 'track' ? 'trackPortalSlot' : 'epostPortalSlot';
+    const slotEl = document.getElementById(slotId);
+    const defaultUrl = activeScreenId === 'track'
+      ? getTrackPortalUrl(trackPortalMode)
+      : 'https://www.epostoffice.gov.in/';
+    const targetUrl = o.url || defaultUrl;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const rect = slotEl.getBoundingClientRect();
+        if (rect.width < 80 || rect.height < 100) return;
+        window.AndroidPortal.dockInline(
+          targetUrl,
+          rect.left,
+          rect.top,
+          rect.width,
+          rect.height,
+          window.innerWidth,
+          window.innerHeight,
+          o.trackId || '',
+          o.jsCommand || '',
+          Boolean(o.forceReload)
+        );
+      });
+    });
+  }
 
   function copyText(text) {
     if (!text) return;
@@ -100,6 +184,7 @@
   }
 
   function openModal(title, html) {
+    hideInlinePortal();
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = html;
     document.getElementById('modalBackdrop').classList.add('open');
@@ -107,6 +192,7 @@
 
   function closeModal() {
     document.getElementById('modalBackdrop').classList.remove('open');
+    syncInlinePortal();
   }
 
   function switchCalcTab(tab) {
@@ -119,6 +205,7 @@
   }
 
   function showScreen(screenId, calcTab, presetPlan) {
+    activeScreenId = screenId;
     document.querySelectorAll('.screen').forEach((el) => {
       el.classList.toggle('active', el.id === 'screen-' + screenId);
     });
@@ -134,7 +221,9 @@
       renderInsuranceResult();
     }
     document.querySelector('.app-content').scrollTop = 0;
+    syncInlinePortal();
   }
+  window.LuckyNavHome = () => showScreen('home');
 
   // Hero Carousel
   function renderPromoSlide(index) {
@@ -265,7 +354,15 @@
     `;
 
     document.getElementById('launchLiveTrackBtn').addEventListener('click', () => {
-      openIndiaPostPortal(trackUrl, `India Post • Track ${id}`, id);
+      trackDecodeView = false;
+      document.getElementById('trackDecodeToggleBtn').classList.remove('active');
+      if (hasAndroidInline()) {
+        copyText(id);
+        showToast(`Loaded ${id} inside embedded tracker`);
+        syncInlinePortal({ url: trackUrl, trackId: id, forceReload: false });
+      } else {
+        openIndiaPostPortal(trackUrl, `India Post • Track ${id}`, id);
+      }
     });
     document.getElementById('copyTrackIdBtn').addEventListener('click', () => {
       copyText(id);
@@ -274,9 +371,83 @@
 
     if (launchPortal) {
       copyText(id);
-      showToast(`Copied ${id} — opening official India Post Tracker`);
-      openIndiaPostPortal(trackUrl, `India Post • Track ${id}`, id);
+      trackDecodeView = false;
+      document.getElementById('trackDecodeToggleBtn').classList.remove('active');
+      trackPortalMode = decoded.type.indexOf('e-MO') >= 0 ? 'moneyorder' : 'article';
+      document.querySelectorAll('[data-track-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.trackMode === trackPortalMode);
+      });
+      if (hasAndroidInline()) {
+        showToast(`Copied ${id} — tracking live inside app`);
+        syncInlinePortal({ url: trackUrl, trackId: id, forceReload: false });
+      } else {
+        showToast(`Copied ${id} — opening official India Post Tracker`);
+        openIndiaPostPortal(trackUrl, `India Post • Track ${id}`, id);
+      }
     }
+  }
+
+  // e-Post Office Customer Store
+  function getEpostTarget(action) {
+    if (action === 'home') return { url: 'https://www.epostoffice.gov.in/', js: '' };
+    if (action === 'eipo') return { url: 'https://www.epostoffice.gov.in/Home/eIPO', js: '' };
+    if (action === 'login') return { url: 'https://www.epostoffice.gov.in/Home/login', js: '' };
+    if (action === 'orders') return { url: 'https://www.epostoffice.gov.in/Order/Order', js: '' };
+    if (action.startsWith('cat:')) {
+      const catId = action.slice(4);
+      const js = `(function(){try{if(typeof searchProductCat==='function'){searchProductCat(${catId});}}catch(e){}})();`;
+      return { url: 'https://www.epostoffice.gov.in/', js };
+    }
+    return { url: 'https://www.epostoffice.gov.in/', js: '' };
+  }
+
+  function handleEpostAction(action) {
+    document.querySelectorAll('#epostCatChips .chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.epostAction === action);
+    });
+    const target = getEpostTarget(action);
+    if (hasAndroidInline()) {
+      epostCatalogView = false;
+      document.getElementById('epostCatalogToggleBtn').classList.remove('active');
+      syncInlinePortal({
+        url: target.url,
+        jsCommand: target.js,
+        forceReload: action === 'home' || target.url !== 'https://www.epostoffice.gov.in/'
+      });
+    } else {
+      openIndiaPostPortal(target.url, 'India Post • e-Post Office Store', '');
+    }
+  }
+
+  function renderEpostCatalog() {
+    const el = document.getElementById('epostWebCatalog');
+    const cardsHtml = EPOST_CATALOG.map((item) => `
+      <div class="epost-prod-card">
+        <div>
+          <div style="font-size:18px;margin-bottom:4px;">${item.icon}</div>
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.desc)}</span>
+        </div>
+        <button type="button" class="btn-red-sm" style="width:100%;justify-content:center;" data-epost-card="${escapeHtml(item.action)}">Browse &amp; Buy</button>
+      </div>`).join('');
+
+    el.innerHTML = `
+      <div class="card" style="margin-bottom:10px;">
+        <div class="card-title">
+          <span>Official India Post e-Post Office</span>
+          <span class="badge badge-green">epostoffice.gov.in</span>
+        </div>
+        <p style="font-size:11.5px;color:var(--text-secondary);line-height:1.4;margin-bottom:8px;">Buy Definitive &amp; Commemorative Stamps, Customized My Stamp, Ganga Jal, National Flag, First Day Covers, and e-IPO directly from Department of Posts.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-primary" style="flex:1;" data-epost-card="home">Open Live e-Post Store ↗</button>
+          <button type="button" class="btn-outline" data-epost-card="login">Customer Login / Cart</button>
+        </div>
+      </div>
+      <div class="epost-grid">${cardsHtml}</div>`;
+
+    el.querySelectorAll('[data-epost-card]').forEach((btn) => {
+      btn.addEventListener('click', () => handleEpostAction(btn.dataset.epostCard));
+    });
   }
 
   // Real-Time Pincode & Post Office Directory
@@ -1023,6 +1194,7 @@
     renderPromoSlide(0);
     renderRecentTracked();
     trackArticle('EE123456789IN', false);
+    renderEpostCatalog();
     searchPincodeDirectory('534250', { silent: true });
     renderAllPosbRatesTable();
     syncPosbDefaults(true);
@@ -1083,6 +1255,51 @@
     });
     document.querySelectorAll('[data-sample-track]').forEach((btn) => {
       btn.addEventListener('click', () => trackArticle(btn.dataset.sampleTrack, false));
+    });
+    document.querySelectorAll('[data-track-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        trackPortalMode = btn.dataset.trackMode;
+        trackDecodeView = false;
+        document.getElementById('trackDecodeToggleBtn').classList.remove('active');
+        document.querySelectorAll('[data-track-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        const url = getTrackPortalUrl(trackPortalMode);
+        if (hasAndroidInline()) {
+          syncInlinePortal({ url, trackId: document.getElementById('trackInput').value, forceReload: true });
+        } else {
+          openIndiaPostPortal(url, 'India Post • Official Tracking', document.getElementById('trackInput').value);
+        }
+      });
+    });
+    document.getElementById('trackDecodeToggleBtn').addEventListener('click', (e) => {
+      trackDecodeView = !trackDecodeView;
+      e.currentTarget.classList.toggle('active', trackDecodeView);
+      syncInlinePortal();
+    });
+    document.getElementById('trackBackPortalBtn').addEventListener('click', () => {
+      if (window.AndroidPortal && window.AndroidPortal.portalGoBack) window.AndroidPortal.portalGoBack();
+    });
+    document.getElementById('trackReloadPortalBtn').addEventListener('click', () => {
+      if (window.AndroidPortal && window.AndroidPortal.portalReload) window.AndroidPortal.portalReload();
+    });
+
+    document.querySelectorAll('#epostCatChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => handleEpostAction(chip.dataset.epostAction));
+    });
+    document.getElementById('epostCatalogToggleBtn').addEventListener('click', (e) => {
+      epostCatalogView = !epostCatalogView;
+      e.currentTarget.classList.toggle('active', epostCatalogView);
+      syncInlinePortal();
+    });
+    document.getElementById('epostBackPortalBtn').addEventListener('click', () => {
+      if (window.AndroidPortal && window.AndroidPortal.portalGoBack) window.AndroidPortal.portalGoBack();
+    });
+    document.getElementById('epostReloadPortalBtn').addEventListener('click', () => {
+      if (window.AndroidPortal && window.AndroidPortal.portalReload) window.AndroidPortal.portalReload();
+    });
+    window.addEventListener('resize', () => {
+      if (activeScreenId === 'track' || activeScreenId === 'epost') {
+        syncInlinePortal();
+      }
     });
 
     document.getElementById('pincodeForm').addEventListener('submit', (e) => {
