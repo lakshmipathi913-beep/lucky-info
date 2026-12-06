@@ -3,53 +3,233 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lucky Info — India Post Savings, PLI/RPLI, Live Quote &amp; LIC Comparison</title>
+  <title>Lucky Info — Dak Sewa UI • Track N Trace • Savings &amp; PLI/RPLI</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#b91c1c" />
+  <meta name="theme-color" content="#c62828" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
+  <div class="desktop-toolbar">
+    <span class="badge-replica">
+      <span class="dot-live"></span>
+      Lucky Info • Dak Sewa UI (Savings, PLI/RPLI, Track N Trace &amp; LIC Comparison)
+    </span>
+    <button id="toggleFrameBtn" class="toolbar-btn" type="button">Switch to Full Width</button>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <!-- Top Solid Red App Bar (Dak Sewa Style) -->
+    <header class="app-header">
+      <div class="brand-wrap">
+        <button id="headerBackBtn" class="back-btn" type="button" aria-label="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="brand-logo" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
-            <rect x="2" y="6" width="20" height="18" rx="3" fill="#B91C1C" />
-            <path d="M6 15H18M12 9V21" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round" />
-            <path d="M21 10H30M23 15.5H30M21 21H28" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" />
+            <rect x="2" y="7" width="20" height="16" rx="2.5" fill="#C62828" />
+            <path d="M2 9.5L12 16.5L22 9.5" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M21 11H30M23 15.5H30M21 20H28" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" />
           </svg>
         </div>
         <div>
-          <h1>Lucky Info</h1>
-          <p>Saving Schemes • PLI/RPLI • Live Quote • Citizen Charter • LIC Comparison</p>
+          <div id="hdrTitle" class="brand-title">Lucky Info</div>
+          <div id="hdrSubtitle" class="brand-subtitle">DAK SEWA • JAN SEWA</div>
         </div>
       </div>
-      <div class="topbar-actions">
-        <a href="tel:8919009500" class="hdr-btn">Call 8919009500</a>
-        <button id="formulasBtn" class="hdr-btn" type="button">Formulas &amp; Rules</button>
-        <button id="themeBtn" class="hdr-btn" type="button" aria-label="Toggle Dark Mode">Theme</button>
+
+      <div class="header-actions">
+        <button id="langBtn" class="icon-btn" type="button" title="Switch Language">अ/A</button>
+        <button id="formulasBtn" class="icon-btn" type="button" title="Formulas &amp; Rules" aria-label="Formulas">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+        <button id="themeBtn" class="icon-btn" type="button" title="Dark Mode" aria-label="Dark Mode">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="notifBtn" class="icon-btn" type="button" title="Notifications" aria-label="Notifications">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifCount" class="notif-badge">3</span>
+        </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <nav class="nav-strip" aria-label="Primary Sections">
-    <div class="nav-strip-inner">
-      <button type="button" class="tab-btn active" data-tab="savings">Saving Schemes (POSB)</button>
-      <button type="button" class="tab-btn" data-tab="insurance">PLI &amp; RPLI Insurance</button>
-      <button type="button" class="tab-btn" data-tab="quote">Live Quote</button>
-      <button type="button" class="tab-btn" data-tab="compare">Compare Insurers (LIC &amp; Private)</button>
-      <button type="button" class="tab-btn" data-tab="charter">Citizen Charter &amp; Contact</button>
-    </div>
-  </nav>
+    <!-- Scrollable Main Area -->
+    <main class="app-content">
+      <!-- 1. HOME / DAK SEWA DASHBOARD -->
+      <section id="screen-home" class="screen active">
+        <div class="greeting-row">
+          <div class="greeting-text">
+            <h2>Hi, Citizen</h2>
+            <p id="greetingSub">Welcome to Lucky Info!</p>
+          </div>
+          <a href="tel:18002666868" class="helpline-pill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            18002666868
+          </a>
+        </div>
 
-  <main class="main-wrap">
-    <!-- 1. SAVING SCHEMES (POSB) -->
-    <section id="panel-savings" class="tab-panel active">
-      <div class="split-grid">
-        <div>
+        <!-- Golden Hero Carousel -->
+        <div class="promo-carousel">
+          <div id="promoTag" class="promo-tag">PLI / RPLI • Low Premium High Bonus</div>
+          <div id="promoTitle" class="promo-title">Insuring Lives, Assuring Happiness with India Post</div>
+          <div id="promoDesc" class="promo-desc">Verified Bonus up to ₹76/₹1,000 SA/yr, 0% GST, and instant Live Proposal Quotes.</div>
+          <div class="promo-footer">
+            <button id="promoCtaBtn" type="button" class="btn-red-sm">Get Live Quote</button>
+            <div class="carousel-dots" id="promoDots"></div>
+          </div>
+        </div>
+
+        <!-- 2 Primary Action Cards (Track N Trace + Live Quote) -->
+        <div class="primary-duo">
+          <button type="button" class="primary-action-card" data-nav="track">
+            <div class="blush-icon">📦</div>
+            <div>
+              <strong>Track N Trace</strong>
+              <span>Consignment &amp; e-MO</span>
+            </div>
+          </button>
+
+          <button type="button" class="primary-action-card" data-nav="calculators" data-calctab="quote">
+            <div class="blush-icon">🧾</div>
+            <div>
+              <strong>Live Quote</strong>
+              <span>Instant PLI / RPLI PDF</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- 3x2 Dak Sewa Quick Service Grid -->
+        <div class="grid-3">
+          <button type="button" class="tile-card" data-nav="calculators" data-calctab="savings">
+            <div class="blush-icon">💰</div>
+            <span class="tile-label">Saving Schemes</span>
+          </button>
+          <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance">
+            <div class="blush-icon">🛡️</div>
+            <span class="tile-label">PLI / RPLI Premium</span>
+          </button>
+          <button type="button" class="tile-card" data-nav="calculators" data-calctab="compare">
+            <div class="blush-icon">⚖️</div>
+            <span class="tile-label">Compare LIC &amp; Private</span>
+          </button>
+          <button type="button" class="tile-card" data-nav="charter">
+            <div class="blush-icon">📜</div>
+            <span class="tile-label">Citizen Charter</span>
+          </button>
+          <button type="button" class="tile-card" id="homeBonusRulesBtn">
+            <div class="blush-icon">📊</div>
+            <span class="tile-label">Bonus &amp; Rules</span>
+          </button>
+          <button type="button" class="tile-card" data-nav="charter">
+            <div class="blush-icon">📞</div>
+            <span class="tile-label">Lankalakoderu Contact</span>
+          </button>
+        </div>
+
+        <div class="section-header">
+          <span class="section-title">Recent Tracked Articles</span>
+          <button type="button" class="section-link" data-nav="track">Open Track N Trace</button>
+        </div>
+        <div id="recentTrackedList"></div>
+
+        <!-- Local Contact Banner -->
+        <div class="contact-banner">
+          <div>
+            <h3>M. Lakshmipathi</h3>
+            <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
+          </div>
+          <a href="tel:8919009500" class="btn-gold">Call Now</a>
+        </div>
+
+        <!-- Helpline Card -->
+        <div class="helpline-card">
+          <div>
+            <h4>India Post Helpline: 1800-266-6868</h4>
+            <p>8:00 AM – 8:00 PM • IVRS available incl. Sunday (Except Gazetted Holidays)</p>
+          </div>
+          <a href="tel:18002666868" class="btn-red-sm">Call</a>
+        </div>
+      </section>
+
+      <!-- 2. TRACK N TRACE -->
+      <section id="screen-track" class="screen">
+        <div class="card">
+          <div class="card-title">
+            <span>Track N Trace (Consignment / e-MO)</span>
+            <span class="badge badge-blue">Speed Post • Reg • Parcel</span>
+          </div>
+          <form id="trackForm">
+            <div class="form-group">
+              <label class="form-label" for="trackInput">Consignment / Article Number (13 characters)</label>
+              <div style="display: flex; gap: 8px;">
+                <input id="trackInput" class="form-control" type="text" placeholder="e.g. EE123456789IN" style="text-transform: uppercase;" />
+                <button class="btn-primary" type="submit" style="width: auto; padding: 0 18px;">Track</button>
+              </div>
+            </div>
+          </form>
+          <div class="chip-row">
+            <button type="button" class="chip" data-sample-track="EE123456789IN">EE123456789IN</button>
+            <button type="button" class="chip" data-sample-track="RK987654321IN">RK987654321IN</button>
+            <button type="button" class="chip" data-sample-track="CP456123789IN">CP456123789IN</button>
+            <button type="button" class="chip" data-sample-track="EM112233445IN">EM112233445IN</button>
+          </div>
+        </div>
+        <div id="trackResultContainer"></div>
+      </section>
+
+      <!-- 3. SERVICES TAB (Dak Sewa Floating Pill Grid) -->
+      <section id="screen-services" class="screen">
+        <div class="pill-section">
+          <span class="pill-header">Citizen Services</span>
+          <div class="grid-4">
+            <button type="button" class="tile-card" data-nav="calculators" data-calctab="savings"><div class="blush-icon">💰</div><span class="tile-label">POSB Saving Schemes</span></button>
+            <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance"><div class="blush-icon">🛡️</div><span class="tile-label">PLI Premium Calculator</span></button>
+            <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance" data-preset="rpli_santosh"><div class="blush-icon">🌾</div><span class="tile-label">RPLI Gram Santosh</span></button>
+            <button type="button" class="tile-card" data-nav="calculators" data-calctab="quote"><div class="blush-icon">🧾</div><span class="tile-label">Live Quote Generator</span></button>
+            <button type="button" class="tile-card" data-nav="calculators" data-calctab="compare"><div class="blush-icon">⚖️</div><span class="tile-label">Compare LIC &amp; Private</span></button>
+            <button type="button" class="tile-card" data-nav="track"><div class="blush-icon">📦</div><span class="tile-label">Track N Trace</span></button>
+            <button type="button" class="tile-card" data-nav="charter"><div class="blush-icon">📜</div><span class="tile-label">Citizen Charter</span></button>
+            <button type="button" class="tile-card" id="svcBonusBtn"><div class="blush-icon">📊</div><span class="tile-label">PDF Bonus &amp; Rules</span></button>
+            <button type="button" class="tile-card" data-nav="charter"><div class="blush-icon">📞</div><span class="tile-label">Lankalakoderu Contact</span></button>
+          </div>
+        </div>
+
+        <div class="pill-section">
+          <span class="pill-header">Official Weblinks</span>
+          <div class="weblinks-row">
+            <a class="weblink-item" href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener">
+              <div class="weblink-circle">🛡️</div>
+              <span>Dak Bima Portal</span>
+            </a>
+            <a class="weblink-item" href="https://www.indiapost.gov.in" target="_blank" rel="noopener">
+              <div class="weblink-circle">🌐</div>
+              <span>India Post</span>
+            </a>
+            <a class="weblink-item" href="https://www.ippbonline.com" target="_blank" rel="noopener">
+              <div class="weblink-circle">🏦</div>
+              <span>IPPB</span>
+            </a>
+            <a class="weblink-item" href="https://pgportal.gov.in" target="_blank" rel="noopener">
+              <div class="weblink-circle">📝</div>
+              <span>PG Portal</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CALCULATORS & QUOTES -->
+      <section id="screen-calculators" class="screen">
+        <div class="subtabs" id="calcSubtabs">
+          <button type="button" class="subtab-btn active" data-calc-tab="savings">Savings</button>
+          <button type="button" class="subtab-btn" data-calc-tab="insurance">PLI/RPLI</button>
+          <button type="button" class="subtab-btn" data-calc-tab="quote">Live Quote</button>
+          <button type="button" class="subtab-btn" data-calc-tab="compare">Compare</button>
+        </div>
+
+        <!-- 4A. POSB Saving Schemes -->
+        <div id="calc-savings" class="calc-pane">
           <div class="card">
-            <div class="card-header">
-              <span class="card-title">Post Office Saving Schemes</span>
+            <div class="card-title">
+              <span>Post Office Saving Schemes (POSB)</span>
               <span class="badge badge-red">FY 2025–26</span>
             </div>
             <form id="posbForm">
@@ -82,44 +262,26 @@
                 </div>
               </div>
               <div id="posbLimitsHint" class="help-hint"></div>
-              <button class="btn-primary" type="submit" style="margin-top: 10px;">Calculate Exact Returns</button>
+              <button class="btn-primary" type="submit" style="margin-top: 8px;">Calculate Exact Returns</button>
             </form>
           </div>
-
-          <div class="card">
-            <div class="card-header">
-              <span class="card-title">All POSB Interest Rates</span>
-              <span class="badge badge-gold">Govt. Backed</span>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="allPosbTable"></table>
-            </div>
-          </div>
-        </div>
-
-        <div>
           <div id="posbSummaryContainer"></div>
           <div class="card">
-            <div class="card-header">
-              <span class="card-title">Year-by-Year Schedule</span>
-              <span class="badge badge-blue">Exact Compounding</span>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="posbScheduleTable"></table>
-            </div>
+            <div class="card-title"><span>Year-by-Year Schedule</span><span class="badge badge-blue">Exact Compounding</span></div>
+            <div class="table-wrap"><table class="data-table" id="posbScheduleTable"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>All POSB Interest Rates</span><span class="badge badge-gold">Govt. Backed</span></div>
+            <div class="table-wrap"><table class="data-table" id="allPosbTable"></table></div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- 2. PLI & RPLI INSURANCE -->
-    <section id="panel-insurance" class="tab-panel">
-      <div class="split-grid">
-        <div>
+        <!-- 4B. PLI & RPLI Exact PDF Calculator -->
+        <div id="calc-insurance" class="calc-pane" style="display: none;">
           <div class="card">
-            <div class="card-header">
-              <span class="card-title">PLI &amp; RPLI Calculator</span>
-              <span class="badge badge-green">0% GST (Sep 2025+)</span>
+            <div class="card-title">
+              <span>PLI &amp; RPLI Calculator (PDF Rules)</span>
+              <span class="badge badge-green">0% GST</span>
             </div>
             <form id="insForm">
               <div class="form-group">
@@ -173,34 +335,20 @@
                 <input id="insLegacyGst" type="checkbox" />
               </div>
               <div id="insPlanSummary" class="help-hint"></div>
-              <button class="btn-primary" type="submit" style="margin-top: 10px;">Calculate Premium &amp; Bonus</button>
+              <button class="btn-primary" type="submit" style="margin-top: 8px;">Calculate Premium &amp; Bonus</button>
             </form>
           </div>
-
+          <div id="insResultContainer"></div>
           <div class="card">
-            <div class="card-header">
-              <span class="card-title">Official PLI &amp; RPLI Bonus Rates</span>
-              <span class="badge badge-red">Per ₹1,000 SA/yr</span>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="bonusRatesTable"></table>
-            </div>
+            <div class="card-title"><span>Official PLI &amp; RPLI Bonus Rates (PDF Page 6)</span><span class="badge badge-red">Per ₹1,000 SA/yr</span></div>
+            <div class="table-wrap"><table class="data-table" id="bonusRatesTable"></table></div>
           </div>
         </div>
 
-        <div id="insResultContainer"></div>
-      </div>
-    </section>
-
-    <!-- 3. LIVE QUOTE -->
-    <section id="panel-quote" class="tab-panel">
-      <div class="split-grid">
-        <div id="quoteFormCard">
-          <div class="card">
-            <div class="card-header">
-              <span class="card-title">Generate Live PLI / RPLI Quote</span>
-              <span class="badge badge-green">Instant Proposal</span>
-            </div>
+        <!-- 4C. Live Quote Generator -->
+        <div id="calc-quote" class="calc-pane" style="display: none;">
+          <div class="card" id="quoteFormCard">
+            <div class="card-title"><span>Generate Live PLI / RPLI Quote</span><span class="badge badge-green">Instant Proposal</span></div>
             <form id="quoteForm">
               <div class="form-group">
                 <label class="form-label" for="qName">Proposer Full Name</label>
@@ -254,159 +402,128 @@
               </div>
               <button class="btn-primary" type="submit">Generate Live Quote</button>
             </form>
-            <p class="help-hint" style="margin-top: 8px;">
-              For official OTP-verified policy purchase &amp; e-KYC on the government portal, visit <a href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener" style="color:var(--red-700);font-weight:700;">Dak Bima Sewa Portal</a>.
-            </p>
+          </div>
+          <div id="quotePreviewContainer"></div>
+        </div>
+
+        <!-- 4D. Compare LIC & Private Insurers -->
+        <div id="calc-compare" class="calc-pane" style="display: none;">
+          <div class="card">
+            <div class="card-title"><span>India Post vs LIC &amp; Private Insurers</span><span class="badge badge-blue">Side-by-Side</span></div>
+            <form id="compareForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="cmpAge">Entry Age (19–55)</label>
+                  <input id="cmpAge" class="form-control" type="number" min="19" max="55" value="30" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cmpTerm">Policy Term (10–35 Yrs)</label>
+                  <input id="cmpTerm" class="form-control" type="number" min="10" max="35" value="20" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cmpSA">Sum Assured (₹)</label>
+                <input id="cmpSA" class="form-control" type="number" min="100000" max="5000000" step="50000" value="500000" />
+              </div>
+              <div class="switch-row">
+                <span>Use Pre-Sep 2025 GST (4.5% / 2.25%)</span>
+                <input id="cmpLegacyGst" type="checkbox" />
+              </div>
+              <button class="btn-primary" type="submit" style="margin-top: 6px;">Compare All Insurers</button>
+            </form>
+          </div>
+          <div id="compareHighlights" class="kpi-grid" style="margin-bottom: 12px;"></div>
+          <div class="card">
+            <div class="card-title"><span>Financial &amp; Bonus Comparison</span><span class="badge badge-green">Sorted by IRR</span></div>
+            <div class="table-wrap"><table class="data-table" id="compareTable"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CITIZEN CHARTER & CONTACT -->
+      <section id="screen-charter" class="screen">
+        <div class="contact-banner">
+          <div>
+            <h3>M. Lakshmipathi</h3>
+            <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="tel:8919009500" class="btn-gold">Call 8919009500</a>
+            <a href="https://wa.me/918919009500" target="_blank" rel="noopener" class="btn-outline" style="background:#fff;color:#0f172a;border-color:#fff;">WhatsApp</a>
           </div>
         </div>
 
-        <div id="quotePreviewContainer"></div>
-      </div>
-    </section>
-
-    <!-- 4. COMPARE INSURERS (PLI / RPLI vs LIC & PRIVATE) -->
-    <section id="panel-compare" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Life Insurance Comparison: India Post vs LIC &amp; Private Insurers</span>
-          <span class="badge badge-blue">Side-by-Side Endowment</span>
+        <div class="card">
+          <div class="card-title"><span>Citizen Charter — Our Commitment to You</span><span class="badge badge-red">PDF Page 1</span></div>
+          <div class="table-wrap"><table class="data-table" id="charterTable"></table></div>
         </div>
-        <form id="compareForm">
-          <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
-            <div class="form-group">
-              <label class="form-label" for="cmpAge">Entry Age (19–55)</label>
-              <input id="cmpAge" class="form-control" type="number" min="19" max="55" value="30" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cmpTerm">Policy Term (10–35 Yrs)</label>
-              <input id="cmpTerm" class="form-control" type="number" min="10" max="35" value="20" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cmpSA">Sum Assured (₹)</label>
-              <input id="cmpSA" class="form-control" type="number" min="100000" max="5000000" step="50000" value="500000" />
-            </div>
-            <div class="form-group" style="display:flex;align-items:flex-end;">
-              <button class="btn-primary" type="submit">Compare All Plans</button>
-            </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Dak Bima Sewa Portal Updates</span>
+            <a href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener" class="badge badge-blue" style="text-decoration:none;">Official Portal ↗</a>
           </div>
-          <div class="switch-row" style="padding-top: 0;">
-            <span>Show with Pre-Sep 2025 GST (4.5% Yr 1 / 2.25% Renewal) instead of 0% GST</span>
-            <input id="cmpLegacyGst" type="checkbox" />
+          <div id="portalAnnouncementsList" class="kv-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Key Policy Rules &amp; Enhancements</span><span class="badge badge-gold">PDF Rules</span></div>
+          <div id="policyRulesGrid" class="kv-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Directorate &amp; Escalation Matrix</span><span class="badge badge-green">1800-266-6868</span></div>
+          <div class="kv-list">
+            <div class="kv-row"><span>Directorate</span><strong>Directorate of PLI, Chanakyapuri, New Delhi - 110021</strong></div>
+            <div class="kv-row"><span>HQ Nodal Officer</span><strong>DDG (PG), Dak Bhavan, New Delhi - 110001</strong></div>
+            <div class="kv-row"><span>HQ Email</span><strong>ddgpgq@indiapost.gov.in</strong></div>
+            <div class="kv-row"><span>Call Centre</span><strong>1800-266-6868</strong></div>
           </div>
-        </form>
-      </div>
+        </div>
+      </section>
+    </main>
 
-      <div id="compareHighlights" class="kpi-grid" style="margin-bottom: 14px;"></div>
+    <!-- Floating Support / Advisor FAB -->
+    <button id="chatFab" class="chat-fab" type="button" title="Advisor &amp; Helpline" aria-label="Advisor and Helpline">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    </button>
 
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Insurer-by-Insurer Financial Comparison</span>
-          <span class="badge badge-green">Sorted by Efficiency</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table" id="compareTable"></table>
-        </div>
-        <p class="help-hint" style="margin-top: 10px;">
-          Notes: PLI Santosh &amp; RPLI Gram Santosh use declared India Post bonus rates (₹52 &amp; ₹48/₹1,000 SA/yr). LIC Plan 914 (~₹39/₹1,000), LIC Jeevan Labh (~₹45/₹1,000, limited pay), SBI Life Shubh Nivesh (5.15%–5.50% SRB), HDFC Life, ICICI Prudential, and Axis Max Life figures reflect IRDAI/insurer participating endowment benchmarks and historical CSR ranges (individual retail GST = 0% from 22 Sep 2025).
-        </p>
-      </div>
-    </section>
+    <!-- Bottom Navigation (5 Tabs Dak Sewa Style) -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-btn active" data-tab="home">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span id="navHomeLbl">Home</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="track">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span id="navTrackLbl">Track</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="services">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span id="navServicesLbl">Services</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="calculators">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+        <span id="navCalcLbl">Calculators</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="charter">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span id="navCharterLbl">Charter</span>
+      </button>
+    </nav>
 
-    <!-- 5. CITIZEN CHARTER & CONTACT -->
-    <section id="panel-charter" class="tab-panel">
-      <!-- Advisor Contact Banner -->
-      <div class="contact-banner">
-        <div>
-          <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;margin-bottom:6px;">Local Post Office Contact &amp; Guidance</span>
-          <h3>M. Lakshmipathi</h3>
-          <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
+    <!-- Bottom Sheet Modal -->
+    <div id="modalBackdrop" class="modal-backdrop">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <strong id="modalTitle" style="font-size: 14.5px;">Details</strong>
+          <button id="modalCloseBtn" class="close-btn" type="button" aria-label="Close">×</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="tel:8919009500" class="btn-gold">Call 8919009500</a>
-          <a href="https://wa.me/918919009500" target="_blank" rel="noopener" class="btn-outline" style="background:#fff;color:#0f172a;border-color:#fff;">WhatsApp</a>
-        </div>
-      </div>
-
-      <!-- Citizen Charter Table (PDF Page 1) -->
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Citizen Charter — Our Commitment to You</span>
-          <span class="badge badge-red">Official PLI / RPLI Norms</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table" id="charterTable"></table>
-        </div>
-      </div>
-
-      <!-- Portal Announcements (2026) -->
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Latest Updates from Dak Bima Sewa Portal</span>
-          <a href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener" class="badge badge-blue" style="text-decoration:none;">Open Official Portal ↗</a>
-        </div>
-        <div id="portalAnnouncementsList" class="kv-list"></div>
-      </div>
-
-      <!-- Key Rules & Operational Enhancements from PDF -->
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Key Policy Rules &amp; Operational Enhancements</span>
-          <span class="badge badge-gold">Extracted from Directorate Brochure</span>
-        </div>
-        <div id="policyRulesGrid" class="rules-grid"></div>
-      </div>
-
-      <!-- Directorate & Grievance Escalation -->
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Directorate &amp; Grievance Redressal</span>
-          <span class="badge badge-green">Toll-Free: 1800-266-6868</span>
-        </div>
-        <div class="kv-list">
-          <div class="kv-row"><span>Directorate Address</span><strong>Directorate of Postal Life Insurance, Chanakyapuri, New Delhi - 110021</strong></div>
-          <div class="kv-row"><span>Dak Bhavan / HQ Nodal</span><strong>DDG (PG), Department of Posts, Dak Bhavan, Sansad Marg, New Delhi - 110001</strong></div>
-          <div class="kv-row"><span>HQ Grievance Email</span><strong>ddgpgq@indiapost.gov.in</strong></div>
-          <div class="kv-row"><span>India Post Call Centre</span><strong>1800-266-6868</strong></div>
-          <div class="kv-row"><span>Official Portals</span><strong>indiapost.gov.in • ims.indiapost.gov.in/plicustomerportal/home • pgportal.gov.in</strong></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="app-footer">
-    <strong>Lucky Info</strong> • Open Source (MIT License) • Contact: <strong>M. Lakshmipathi, Postal Assistant, Lankalakoderu SO</strong> (Cell: <a href="tel:8919009500" style="color:var(--red-700);font-weight:700;">8919009500</a>)
-  </footer>
-
-  <!-- Formulas & Rules Modal -->
-  <div id="formulasModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-header">
-        <strong style="font-size: 16px;">Official Calculation Formulas &amp; Rules</strong>
-        <button id="closeFormulasBtn" class="close-btn" type="button" aria-label="Close">×</button>
-      </div>
-      <div class="kv-list">
-        <div class="formula-box">
-          <strong>1. PLI &amp; RPLI Simple Reversionary Bonus (Verified 01.04.2022–2026)</strong><br />
-          <code>Accrued Bonus = (Sum Assured / 1,000) × Bonus Rate × Policy Years</code><br />
-          PLI: Suraksha/Suvidha ₹76, Santosh/Yugal/Bal Jeevan Bima ₹52, Sumangal ₹48.<br />
-          RPLI: Gram Suraksha/Gram Suvidha ₹60, Gram Santosh/Gram Bal Jeevan Bima ₹48, Gram Sumangal/Gram Priya ₹45.
-        </div>
-        <div class="formula-box">
-          <strong>2. PLI Terminal Bonus &amp; Official Rebates</strong><br />
-          • Terminal Bonus (Santosh &amp; Suraksha, Term ≥ 20 yrs): <code>₹20 per ₹10,000 SA (Max ₹1,000)</code><br />
-          • High Sum Assured Rebate: <code>₹1 per month per ₹20,000 SA</code> (EA/WLA/AEA)<br />
-          • Advance Deposit Rebates: PLI <code>1% (6m) / 2% (12m)</code>; RPLI <code>0.5% (3m) / 1% (6m) / 2% (12m)</code><br />
-          • GST on Individual Life Insurance: <code>0%</code> effective 22 Sep 2025.
-        </div>
-        <div class="formula-box">
-          <strong>3. POSB Compounding Rules</strong><br />
-          • PPF (7.1%) &amp; SSY (8.2%): Annual compounding (SSY deposits 15 yrs, matures 21 yrs)<br />
-          • RD (6.7%), TD (6.9%–7.5%) &amp; MSSC (7.5%): Quarterly compounding (<code>R / 400</code>)<br />
-          • SCSS (8.2%) &amp; MIS (7.4%): Quarterly / Monthly non-cumulative payouts<br />
-          • KVP (7.5%): Doubles principal in exactly <code>115 months (9Y 7M)</code>.
-        </div>
+        <div id="modalBody"></div>
       </div>
     </div>
+
+    <div id="toast" class="toast"></div>
   </div>
 
   <script defer src="data.js"></script>

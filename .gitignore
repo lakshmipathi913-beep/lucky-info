@@ -2,6 +2,7 @@
 Thumbs.db
 *.log
 *.apk
+*.idsig
 node_modules/
 dist/
 .env

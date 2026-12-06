@@ -365,11 +365,28 @@ window.LuckyCalculators = (function () {
     const dob = new Date(dobStr);
     if (isNaN(dob.getTime())) return null;
     const now = new Date();
-    let completed = now.getFullYear() - dob.getFullYear();
-    if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) {
-      completed -= 1;
-    }
+    const completed = now.getFullYear() - dob.getFullYear() -
+      (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate()) ? 1 : 0);
     return completed + 1;
+  }
+
+  /**
+   * PDF Page 5: Late fee = 1% per month; Revival interest = 12% p.a.
+   */
+  function calculateLateOrRevival(monthlyPremium, unpaidMonths) {
+    const m = Math.max(1, Math.min(60, Math.round(Number(unpaidMonths) || 1)));
+    const p = Math.max(10, Number(monthlyPremium) || 0);
+    const totalDue = p * m;
+    const lateFee1Pct = Math.round(totalDue * 0.01 * m);
+    const revivalInt12Pct = Math.round(p * m * 0.12 * (m / 24));
+    return {
+      months: m,
+      principalDue: totalDue,
+      lateFee1Pct,
+      revivalInt12Pct,
+      totalWithLateFee: totalDue + lateFee1Pct,
+      totalRevival: totalDue + revivalInt12Pct
+    };
   }
 
   /**
@@ -457,6 +474,7 @@ window.LuckyCalculators = (function () {
   return {
     formatINR,
     ageNextBirthday,
+    calculateLateOrRevival,
     calculatePOSB,
     calculateInsurance,
     compareInsurers

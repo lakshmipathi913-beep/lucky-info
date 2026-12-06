@@ -1,6 +1,130 @@
 // Lucky Info — Verified Official Data for POSB, PLI/RPLI (Portal + PDF), Citizen Charter, Contact & Insurer Comparison
 
 window.LUCKY_DATA = {
+  i18n: {
+    en: {
+      brandTitle: 'Lucky Info',
+      brandSubtitle: 'DAK SEWA • JAN SEWA',
+      welcomeSub: 'Welcome to Lucky Info!',
+      navHome: 'Home',
+      navTrack: 'Track',
+      navServices: 'Services',
+      navCalc: 'Calculators',
+      navCharter: 'Charter'
+    },
+    hi: {
+      brandTitle: 'लकी इन्फो',
+      brandSubtitle: 'डाक सेवा • जन सेवा',
+      welcomeSub: 'लकी इन्फो में आपका स्वागत है!',
+      navHome: 'होम',
+      navTrack: 'ट्रैक',
+      navServices: 'सेवाएं',
+      navCalc: 'कैलकुलेटर',
+      navCharter: 'चार्टर'
+    }
+  },
+
+  promoSlides: [
+    {
+      tag: 'PLI / RPLI • Low Premium High Bonus',
+      title: 'Insuring Lives, Assuring Happiness with India Post',
+      desc: 'Verified Bonus up to ₹76/₹1,000 SA/yr, 0% GST, and instant Live Proposal Quotes.',
+      cta: 'Get Live Quote',
+      action: 'quote'
+    },
+    {
+      tag: 'POSB Small Savings • Govt. Backed',
+      title: 'Earn up to 8.2% p.a. on SSY & SCSS',
+      desc: 'Exact compounding & year-by-year ledger for PPF, NSC, KVP, MIS, RD, TD & MSSC.',
+      cta: 'Open Savings',
+      action: 'savings'
+    },
+    {
+      tag: 'Track N Trace • Speed Post & e-MO',
+      title: 'Track Consignments & View Citizen Charter',
+      desc: 'Check transit timelines, 15-day acceptance norms, or connect with Lankalakoderu SO.',
+      cta: 'Track Article',
+      action: 'track'
+    }
+  ],
+
+  mockArticles: {
+    EE123456789IN: {
+      id: 'EE123456789IN',
+      type: 'Inland Speed Post',
+      status: 'Delivered',
+      statusClass: 'status-delivered',
+      origin: 'New Delhi GPO (110001)',
+      destination: 'Lankalakoderu SO (534247)',
+      bookedOn: '02 Dec 2026, 11:14',
+      tariff: '₹71.00',
+      weight: '180 g',
+      deliveredTo: 'Recipient (ePOD Confirmed)',
+      events: [
+        { date: '05 Dec 2026, 14:22', office: 'Lankalakoderu SO', event: 'Item Delivered (Confirmed)' },
+        { date: '05 Dec 2026, 09:05', office: 'Lankalakoderu SO', event: 'Out for Delivery' },
+        { date: '04 Dec 2026, 21:40', office: 'Bhimavaram NSH', event: 'Item Received at Delivery Hub' },
+        { date: '03 Dec 2026, 18:10', office: 'Delhi Airport TMO', event: 'Item Dispatched via Air' },
+        { date: '02 Dec 2026, 16:45', office: 'New Delhi NSH', event: 'Item Bagged' },
+        { date: '02 Dec 2026, 11:14', office: 'New Delhi GPO', event: 'Item Booked' }
+      ]
+    },
+    RK987654321IN: {
+      id: 'RK987654321IN',
+      type: 'Registered Letter',
+      status: 'In Transit',
+      statusClass: 'status-transit',
+      origin: 'Vijayawada HO (520001)',
+      destination: 'Lankalakoderu SO (534247)',
+      bookedOn: '04 Dec 2026, 10:30',
+      tariff: '₹39.00',
+      weight: '45 g',
+      deliveredTo: 'Expected by 07 Dec 2026',
+      events: [
+        { date: '06 Dec 2026, 06:15', office: 'Bhimavaram RMS', event: 'Item Received at Sorting Hub' },
+        { date: '05 Dec 2026, 20:50', office: 'Vijayawada TMO', event: 'Item Dispatched' },
+        { date: '04 Dec 2026, 17:12', office: 'Vijayawada HO', event: 'Item Bagged' },
+        { date: '04 Dec 2026, 10:30', office: 'Vijayawada HO', event: 'Item Booked' }
+      ]
+    },
+    CP456123789IN: {
+      id: 'CP456123789IN',
+      type: 'Business Parcel',
+      status: 'Out for Delivery',
+      statusClass: 'status-pending',
+      origin: 'Hyderabad GPO (500001)',
+      destination: 'Lankalakoderu SO (534247)',
+      bookedOn: '01 Dec 2026, 13:05',
+      tariff: '₹114.00',
+      weight: '920 g',
+      deliveredTo: 'Beat Postman Assigned',
+      events: [
+        { date: '06 Dec 2026, 08:40', office: 'Lankalakoderu SO', event: 'Out for Delivery' },
+        { date: '05 Dec 2026, 19:20', office: 'Bhimavaram Parcel Hub', event: 'Item Received at Hub' },
+        { date: '03 Dec 2026, 15:00', office: 'Hyderabad RMS', event: 'Item Dispatched' },
+        { date: '01 Dec 2026, 13:05', office: 'Hyderabad GPO', event: 'Item Booked' }
+      ]
+    },
+    EM112233445IN: {
+      id: 'EM112233445IN',
+      type: 'Electronic Money Order (e-MO)',
+      status: 'Paid to Payee',
+      statusClass: 'status-delivered',
+      origin: 'Chennai GPO (600001)',
+      destination: 'Lankalakoderu SO (534247)',
+      bookedOn: '03 Dec 2026, 09:50',
+      tariff: '₹2,500.00 (Comm. ₹125)',
+      weight: 'Digital Remittance',
+      deliveredTo: 'Payee Paid (Biometric e-MO Receipt)',
+      events: [
+        { date: '04 Dec 2026, 13:18', office: 'Lankalakoderu SO', event: 'e-MO Paid to Payee' },
+        { date: '03 Dec 2026, 14:00', office: 'Lankalakoderu SO', event: 'e-MO Printed & Assigned' },
+        { date: '03 Dec 2026, 09:52', office: 'CEPT e-MO Server', event: 'Transmitted Electronically' },
+        { date: '03 Dec 2026, 09:50', office: 'Chennai GPO', event: 'e-MO Booked' }
+      ]
+    }
+  },
+
   contactAdvisor: {
     name: 'M. Lakshmipathi',
     designation: 'Postal Assistant',
