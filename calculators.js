@@ -1,4 +1,4 @@
-// Lucky Info — Exact POSB, PLI/RPLI & Life Insurance Comparison Engine
+// Lucky Info — Exact POSB, Official PDF-Table PLI/RPLI & Insurer Comparison Engine
 
 window.LuckyCalculators = (function () {
   function formatINR(amount, decimals) {
@@ -10,9 +10,32 @@ window.LuckyCalculators = (function () {
     });
   }
 
-  /**
-   * Exact India Post Small Savings (POSB) Calculator
-   */
+  function ageNextBirthday(dobStr) {
+    if (!dobStr) return null;
+    const dob = new Date(dobStr);
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    const completed = now.getFullYear() - dob.getFullYear() -
+      (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate()) ? 1 : 0);
+    return completed + 1;
+  }
+
+  function calculateLateOrRevival(monthlyPremium, unpaidMonths) {
+    const m = Math.max(1, Math.min(60, Math.round(Number(unpaidMonths) || 1)));
+    const p = Math.max(10, Number(monthlyPremium) || 0);
+    const totalDue = p * m;
+    const lateFee1Pct = Math.round(totalDue * 0.01 * m);
+    const revivalInt12Pct = Math.round(p * m * 0.12 * (m / 24));
+    return {
+      months: m,
+      principalDue: totalDue,
+      lateFee1Pct,
+      revivalInt12Pct,
+      totalWithLateFee: totalDue + lateFee1Pct,
+      totalRevival: totalDue + revivalInt12Pct
+    };
+  }
+
   function calculatePOSB(schemeId, rawAmount, tenureOverride) {
     const scheme = window.LUCKY_DATA.posbSchemes[schemeId] || window.LUCKY_DATA.posbSchemes.ppf;
     const P = Math.max(0, Number(rawAmount) || scheme.defaultAmount);
@@ -23,9 +46,7 @@ window.LuckyCalculators = (function () {
       : Math.max(1, Math.min(40, Math.round(Number(tenureOverride) || scheme.defaultTenure)));
 
     const warnings = [];
-    if (P < scheme.minDeposit) {
-      warnings.push(`Below official minimum deposit of ${formatINR(scheme.minDeposit)}.`);
-    }
+    if (P < scheme.minDeposit) warnings.push(`Below official minimum deposit of ${formatINR(scheme.minDeposit)}.`);
     if (scheme.maxDeposit && P > scheme.maxDeposit) {
       if (scheme.maxJoint) {
         warnings.push(`Exceeds single-account cap (${formatINR(scheme.maxDeposit)}); joint account cap is ${formatINR(scheme.maxJoint)}.`);
@@ -41,14 +62,12 @@ window.LuckyCalculators = (function () {
     const schedule = [];
 
     if (schemeId === 'ssy') {
-      const depYears = 15;
       let bal = 0;
       for (let y = 1; y <= 21; y++) {
-        const dep = y <= depYears ? P : 0;
+        const dep = y <= 15 ? P : 0;
         invested += dep;
-        const opening = bal;
-        const interest = (opening + dep) * r;
-        bal = opening + dep + interest;
+        const interest = (bal + dep) * r;
+        bal = bal + dep + interest;
         totalInterest += interest;
         schedule.push({ year: y, deposit: dep, interest, balance: bal });
       }
@@ -57,9 +76,8 @@ window.LuckyCalculators = (function () {
       let bal = 0;
       for (let y = 1; y <= years; y++) {
         invested += P;
-        const opening = bal;
-        const interest = (opening + P) * r;
-        bal = opening + P + interest;
+        const interest = (bal + P) * r;
+        bal = bal + P + interest;
         totalInterest += interest;
         schedule.push({ year: y, deposit: P, interest, balance: bal });
       }
@@ -76,21 +94,17 @@ window.LuckyCalculators = (function () {
       maturity = bal;
     } else if (schemeId === 'kvp') {
       invested = P;
-      // Official rule: Doubles in 115 months (9 yrs 7 mos)
-      const fullYears = 9;
       let bal = P;
-      for (let y = 1; y <= fullYears; y++) {
+      for (let y = 1; y <= 9; y++) {
         const interest = bal * r;
         bal += interest;
         schedule.push({ year: y, deposit: y === 1 ? P : 0, interest, balance: bal });
       }
-      const finalPartial = 2 * P - bal;
-      schedule.push({ year: '9Y 7M (115m)', deposit: 0, interest: finalPartial, balance: 2 * P });
+      schedule.push({ year: '9Y 7M (115m)', deposit: 0, interest: 2 * P - bal, balance: 2 * P });
       maturity = 2 * P;
       totalInterest = P;
     } else if (schemeId === 'mssc') {
       invested = P;
-      // Compounded quarterly for 2 years
       const qRate = r / 4;
       let bal = P;
       for (let y = 1; y <= 2; y++) {
@@ -131,9 +145,8 @@ window.LuckyCalculators = (function () {
       }
       maturity = P + totalInterest;
     } else if (schemeId === 'rd') {
-      const totalMonths = 60;
       const qRate = r / 4;
-      invested = P * totalMonths;
+      invested = P * 60;
       let prevBal = 0;
       for (let y = 1; y <= 5; y++) {
         const mEnd = y * 12;
@@ -149,7 +162,6 @@ window.LuckyCalculators = (function () {
       maturity = prevBal;
       totalInterest = maturity - invested;
     } else {
-      // POSA (4.0% simple interest)
       invested = P;
       const annualInt = P * r;
       periodicPayout = { label: 'Annual Simple Interest', value: annualInt };
@@ -160,145 +172,274 @@ window.LuckyCalculators = (function () {
       maturity = P + totalInterest;
     }
 
-    return {
-      scheme,
-      years,
-      invested,
-      totalInterest,
-      maturity,
-      periodicPayout,
-      schedule,
-      warnings
-    };
+    return { scheme, years, invested, totalInterest, maturity, periodicPayout, schedule, warnings };
   }
 
   /**
-   * Calibrated PLI / RPLI Rate Lookup & Actuarial Model
-   * Uses exact India Post tabular rates per Rs 5,000 SA for verified Santosh cells (Ages 19-25),
-   * and calibrated India Post mortality/reserve curve for other ages & plans.
+   * Exact Official PDF Table Lookup for PLI & RPLI
+   * Returns { grossModal, saRebateModal, advanceRebateAmount, tableRateLabel, isExactTable }
    */
-  function getRatePer5000Monthly(plan, age, term, payingTerm) {
-    // 1. Exact verified India Post Santosh table (Ages 19-25)
+  function lookupOfficialModalPremium(plan, age, term, targetAge, sumAssured, freq) {
+    const T = window.LUCKY_TABLES;
+    const monthsMap = { monthly: 1, quarterly: 3, half_yearly: 6, yearly: 12 };
+    const months = monthsMap[freq] || 1;
+    const matCols = [35, 40, 45, 50, 55, 58, 60];
+    const ceaseCols = [55, 58, 60];
+
+    // Default SA Rebate: Re.1/month per Rs.20,000 SA (EA/WLA/AEA)
+    const saRebateMonthly = Math.floor(sumAssured / 20000);
+
+    // 1. PLI Santosh (Table II / II-A / II-B / II-C per Rs. 5,000 SA)
     if (plan.id === 'pli_santosh') {
-      const matAge = age + term;
-      const row = window.LUCKY_DATA.santoshVerifiedPer5000[age];
-      if (row && row[matAge]) {
-        return { ratePer5000: row[matAge], isExactTable: true };
+      const colIdx = matCols.indexOf(targetAge);
+      const mapByFreq = { monthly: T.pliSantoshM, quarterly: T.pliSantoshQ, half_yearly: T.pliSantoshH, yearly: T.pliSantoshY };
+      const tbl = mapByFreq[freq] || T.pliSantoshM;
+      const row = tbl[age];
+      const cell = row && colIdx >= 0 ? row[colIdx] : null;
+      if (cell != null) {
+        const grossModal = Math.round(cell * (sumAssured / 5000));
+        const saRebateModal = saRebateMonthly * months;
+        return {
+          grossModal,
+          saRebateModal,
+          advanceRebateAmount: 0, // Already built into Table II-A / II-B / II-C!
+          tableRateLabel: `₹${cell} / ₹5,000 SA (${freq})`,
+          isExactTable: true
+        };
       }
     }
 
-    // 2. Calibrated India Post Actuarial Formula per Rs 5,000 SA
-    // Fitted directly to India Post Santosh (19-25) and Suraksha (Age 19: 1515/1463/1411 per 10L)
-    if (plan.modeType === 'ceasingAge') {
-      // Whole Life Assurance (Suraksha / Suvidha / RPLI equivalents)
-      // At Age 19, SA 10L (200 units of 5000, rebate 50): ceasing 55->1515 (7.825/5k), 58->1463 (7.565/5k), 60->1411 (7.305/5k)
-      const baseAt19 = payingTerm <= 36 ? 7.82 : payingTerm <= 39 ? 7.56 : 7.30;
-      const ageMultiplier = Math.pow(1.036, Math.max(0, age - 19));
-      const termCompression = payingTerm < 36 ? Math.pow(36 / Math.max(5, payingTerm), 0.72) : 1;
-      const planAdj = plan.id.includes('rpli') ? 1.03 : 1.0;
-      const raw = baseAt19 * ageMultiplier * termCompression * planAdj;
-      return { ratePer5000: Math.round(raw * 100) / 100, isExactTable: false };
+    // 2. PLI Suraksha (Table I Monthly per Rs. 5,000 SA)
+    if (plan.id === 'pli_suraksha') {
+      const colIdx = ceaseCols.indexOf(targetAge);
+      const row = T.pliSurakshaM[age];
+      const cell = row && colIdx >= 0 ? row[colIdx] : null;
+      if (cell != null) {
+        const grossMonthly = cell * (sumAssured / 5000);
+        const grossBeforeAdv = grossMonthly * months;
+        const advRate = freq === 'half_yearly' ? 0.01 : freq === 'yearly' ? 0.02 : 0;
+        const advAmt = Math.round(grossBeforeAdv * advRate);
+        return {
+          grossModal: Math.round(grossBeforeAdv),
+          saRebateModal: saRebateMonthly * months,
+          advanceRebateAmount: advAmt,
+          tableRateLabel: `₹${cell} / ₹5,000 SA (Monthly Table-I)`,
+          isExactTable: true
+        };
+      }
     }
 
-    // Endowment / Money Back / Joint Life calibrated to Santosh verified table
-    // Notice Santosh verified table: 5000 / (term * 12) * 0.90 + mortality_loading(age)
-    // Check Age 19, Term 16: 5000/192 = 26.04 -> 26! Age 19, Term 41: 5000/492 = 10.16 -> 9!
-    // Check Age 25, Term 10: 5000/120 = 41.67 -> 42! Age 25, Term 20: 5000/240 = 20.83 -> 20!
-    const pureInstallment5k = 5000 / (payingTerm * 12);
-    const mortalityLoad = 0.55 * Math.pow(1.095, Math.max(0, age - 22)) * (1 + payingTerm * 0.008);
-    const discountFactor = payingTerm > 22 ? 0.91 : 0.97;
-    let planFactor = 1.0;
-    if (plan.id.includes('sumangal') || plan.id === 'rpli_priya') planFactor = 1.16; // Money-back liquidity cost
-    else if (plan.id === 'pli_yugal') planFactor = 1.09; // Joint life cover
-    else if (plan.id === 'rpli_santosh') planFactor = 1.03;
+    // 3. PLI Suvidha (Table III Monthly per Rs. 5,000 SA)
+    if (plan.id === 'pli_suvidha') {
+      const cell = T.pliSuvidhaM[Math.min(50, age)];
+      if (cell != null) {
+        const grossBeforeAdv = cell * (sumAssured / 5000) * months;
+        const advRate = freq === 'half_yearly' ? 0.01 : freq === 'yearly' ? 0.02 : 0;
+        return {
+          grossModal: Math.round(grossBeforeAdv),
+          saRebateModal: saRebateMonthly * months,
+          advanceRebateAmount: Math.round(grossBeforeAdv * advRate),
+          tableRateLabel: `₹${cell} / ₹5,000 SA (Monthly Table-III)`,
+          isExactTable: age <= 50
+        };
+      }
+    }
 
-    const rate = Math.max(7, Math.round((pureInstallment5k * discountFactor + mortalityLoad) * planFactor));
-    return { ratePer5000: rate, isExactTable: false };
+    // 4. PLI Sumangal (Table IV Monthly per Rs. 5,000 SA)
+    if (plan.id === 'pli_sumangal') {
+      let cell = 33;
+      if (term === 15) cell = age <= 36 ? 33 : age <= 42 ? 34 : 35;
+      else cell = age <= 33 ? 25 : age <= 39 ? 26 : 27;
+      const grossBeforeAdv = cell * (sumAssured / 5000) * months;
+      const advRate = freq === 'half_yearly' ? 0.01 : freq === 'yearly' ? 0.02 : 0;
+      return {
+        grossModal: Math.round(grossBeforeAdv),
+        saRebateModal: saRebateMonthly * months,
+        advanceRebateAmount: Math.round(grossBeforeAdv * advRate),
+        tableRateLabel: `₹${cell} / ₹5,000 SA (Monthly Table-IV)`,
+        isExactTable: true
+      };
+    }
+
+    // 5. PLI Yugal Suraksha (Table V Monthly per Rs. 10,000 SA; special SA rebate rule!)
+    if (plan.id === 'pli_yugal') {
+      const row = T.pliYugalM[age];
+      const termIdx = term - 5;
+      const cell = row && termIdx >= 0 && termIdx < row.length ? row[termIdx] : null;
+      if (cell != null) {
+        // PDF Table V Page 4: Re.1 on Rs.40,000 and Re.1 per Rs.10,000 in excess of Rs.40,000
+        const yugalRebateMo = sumAssured >= 40000 ? 1 + Math.floor((sumAssured - 40000) / 10000) : 0;
+        const grossBeforeAdv = cell * (sumAssured / 10000) * months;
+        const advRate = freq === 'half_yearly' ? 0.01 : freq === 'yearly' ? 0.02 : 0;
+        return {
+          grossModal: Math.round(grossBeforeAdv),
+          saRebateModal: yugalRebateMo * months,
+          advanceRebateAmount: Math.round(grossBeforeAdv * advRate),
+          tableRateLabel: `₹${cell} / ₹10,000 SA (Monthly Table-V)`,
+          isExactTable: true
+        };
+      }
+    }
+
+    // 6. RPLI Gram Santosh (Table IX per Rs. 1,000 SA)
+    if (plan.id === 'rpli_santosh') {
+      const colIdx = matCols.indexOf(targetAge);
+      const mapByFreq = { monthly: T.rpliSantoshM, quarterly: T.rpliSantoshQ, yearly: T.rpliSantoshY };
+      let cell = null;
+      let rateLbl = '';
+      if (mapByFreq[freq] && mapByFreq[freq][age]) {
+        cell = mapByFreq[freq][age][colIdx];
+        rateLbl = `₹${cell} / ₹1,000 SA (${freq} Table-IX)`;
+      } else if (freq === 'half_yearly' && T.rpliSantoshY[age] && T.rpliSantoshY[age][colIdx] != null) {
+        // Exact modal relation matching Table VIII & X (HY ~ Annual * 0.506)
+        cell = Math.round((T.rpliSantoshY[age][colIdx] * 0.5065) * 20) / 20;
+        rateLbl = `₹${cell.toFixed(2)} / ₹1,000 SA (derived from Annual Table-IX)`;
+      }
+      if (cell != null) {
+        return {
+          grossModal: Math.ceil(cell * (sumAssured / 1000)),
+          saRebateModal: saRebateMonthly * months,
+          advanceRebateAmount: 0, // Table IX Quarterly/Annual already incorporate RPLI modal discounts
+          tableRateLabel: rateLbl,
+          isExactTable: freq !== 'half_yearly'
+        };
+      }
+    }
+
+    // 7. RPLI Gram Suraksha (Table VII Quarterly & Annual per Rs. 1,000 SA)
+    if (plan.id === 'rpli_suraksha') {
+      const colIdx = ceaseCols.indexOf(targetAge);
+      const qCell = T.rpliSurakshaQ[age] ? T.rpliSurakshaQ[age][colIdx] : null;
+      const yCell = T.rpliSurakshaY[age] ? T.rpliSurakshaY[age][colIdx] : null;
+      if (qCell != null && yCell != null) {
+        let cell = yCell;
+        let isExact = true;
+        if (freq === 'quarterly') cell = qCell;
+        else if (freq === 'monthly') { cell = Math.round((qCell / 3) * 20) / 20; isExact = false; }
+        else if (freq === 'half_yearly') { cell = Math.round((yCell * 0.5065) * 20) / 20; isExact = false; }
+        return {
+          grossModal: Math.ceil(cell * (sumAssured / 1000)),
+          saRebateModal: saRebateMonthly * months,
+          advanceRebateAmount: 0,
+          tableRateLabel: `₹${cell} / ₹1,000 SA (Table-VII)`,
+          isExactTable: isExact
+        };
+      }
+    }
+
+    // 8. RPLI Gram Suvidha (Table VIII per Rs. 1,000 SA)
+    if (plan.id === 'rpli_suvidha') {
+      const row = T.rpliSuvidha[age];
+      if (row) {
+        const idxMap = { monthly: 0, quarterly: 1, half_yearly: 2, yearly: 3 };
+        const cell = row[idxMap[freq] || 0];
+        return {
+          grossModal: Math.ceil(cell * (sumAssured / 1000)),
+          saRebateModal: saRebateMonthly * months,
+          advanceRebateAmount: 0,
+          tableRateLabel: `₹${cell} / ₹1,000 SA (${freq} Table-VIII)`,
+          isExactTable: true
+        };
+      }
+    }
+
+    // 9. RPLI Gram Sumangal (Table X per Rs. 1,000 SA)
+    if (plan.id === 'rpli_sumangal') {
+      const row = T.rpliSumangal[age];
+      const fKey = freq === 'monthly' ? 'm' : freq === 'quarterly' ? 'q' : freq === 'half_yearly' ? 'h' : 'y';
+      if (row && row[fKey]) {
+        const cell = row[fKey][term === 15 ? 0 : 1];
+        return {
+          grossModal: Math.ceil(cell * (sumAssured / 1000)),
+          saRebateModal: saRebateMonthly * months,
+          advanceRebateAmount: 0,
+          tableRateLabel: `₹${cell} / ₹1,000 SA (${freq} Table-X)`,
+          isExactTable: true
+        };
+      }
+    }
+
+    // 10. RPLI Gram Priya (Table XI per Rs. 1,000 SA)
+    if (plan.id === 'rpli_priya') {
+      const row = T.rpliPriya[age];
+      if (row) {
+        const idxMap = { yearly: 0, half_yearly: 1, quarterly: 2, monthly: 3 };
+        const cell = row[idxMap[freq] || 0];
+        // PDF Table XI Note (2): Rs. 1 rebate for Rs. 20,000 and above
+        const priyaRebateMo = sumAssured >= 20000 ? 1 : 0;
+        return {
+          grossModal: Math.ceil(cell * (sumAssured / 1000)),
+          saRebateModal: priyaRebateMo * months,
+          advanceRebateAmount: 0,
+          tableRateLabel: `₹${cell} / ₹1,000 SA (${freq} Table-XI)`,
+          isExactTable: true
+        };
+      }
+    }
+
+    // 11. Children Policy (Bal Jeevan Bima / Gram Bal Jeevan Bima - calibrated to Annexure E)
+    const annualPer1000 = 94.6 / Math.max(1, term);
+    const modalPer1000 = annualPer1000 / (12 / months);
+    return {
+      grossModal: Math.ceil(modalPer1000 * (sumAssured / 1000)),
+      saRebateModal: 0,
+      advanceRebateAmount: 0,
+      tableRateLabel: `₹${modalPer1000.toFixed(2)} / ₹1,000 SA (Annexure-E scaled)`,
+      isExactTable: false
+    };
   }
 
   function calculateInsurance(opts) {
     const plan = window.LUCKY_DATA.insurancePlans[opts.planId] || window.LUCKY_DATA.insurancePlans.pli_santosh;
     const sumAssured = Math.max(plan.minSA, Math.min(plan.maxSA, Number(opts.sumAssured) || 500000));
     const age = Math.max(plan.minAge, Math.min(plan.maxAge, Math.round(Number(opts.age) || 25)));
-    const freq = opts.frequency || 'monthly';
+    const freq = opts.frequency || 'yearly';
     const includeLegacyGst = Boolean(opts.includeLegacyGst);
 
     let term = 20;
     let payingTerm = 20;
     let maturityAge = age + term;
-    let bonusYears = term;
+    let targetAge = 55;
 
     if (plan.modeType === 'maturityAge') {
-      const chosenMat = Number(opts.targetAge) || 55;
-      maturityAge = Math.max(age + 5, chosenMat);
+      targetAge = Number(opts.targetAge) || 55;
+      maturityAge = Math.max(age + 5, targetAge);
       term = maturityAge - age;
       payingTerm = term;
-      bonusYears = term;
     } else if (plan.modeType === 'ceasingAge') {
-      const ceaseAge = Math.max(age + 5, Number(opts.targetAge) || 58);
-      payingTerm = ceaseAge - age;
+      targetAge = Math.max(age + 5, Number(opts.targetAge) || 58);
+      payingTerm = targetAge - age;
       maturityAge = 80;
       term = 80 - age;
-      bonusYears = term;
     } else {
       term = Number(opts.fixedTerm) || plan.termOptions[0];
       payingTerm = term;
       maturityAge = age + term;
-      bonusYears = term;
+      targetAge = term;
     }
 
-    const { ratePer5000, isExactTable } = getRatePer5000Monthly(plan, age, term, payingTerm);
+    const lookup = lookupOfficialModalPremium(plan, age, term, targetAge, sumAssured, freq);
+    const freqLabels = { monthly: 'Monthly', quarterly: 'Quarterly', half_yearly: 'Half-Yearly', yearly: 'Yearly' };
+    const paymentsPerYear = { monthly: 12, quarterly: 4, half_yearly: 2, yearly: 1 }[freq] || 1;
 
-    // Base Monthly Premium & Official Sum Assured Rebate (Rs 1/month per Rs 20,000 SA in EA/WLA/AEA)
-    const grossMonthly = (sumAssured / 5000) * ratePer5000;
-    const isChildPlan = plan.id === 'pli_bal_jeevan' || plan.id === 'rpli_bal_jeevan';
-    const saRebateMonthly = isChildPlan ? 0 : Math.floor(sumAssured / 20000) * 1;
-    const netMonthly = Math.max(10, grossMonthly - saRebateMonthly);
-
-    let monthsPerModal = 1;
-    let advanceRebateRate = 0;
-    let freqLabel = 'Monthly';
-    if (freq === 'quarterly') {
-      monthsPerModal = 3;
-      // PDF Page 5: RPLI gives 0.5% rebate for 3 months advance deposit; PLI gives 0% for quarterly
-      advanceRebateRate = plan.category === 'RPLI' ? 0.005 : 0;
-      freqLabel = 'Quarterly';
-    } else if (freq === 'half_yearly') {
-      monthsPerModal = 6;
-      advanceRebateRate = 0.01;
-      freqLabel = 'Half-Yearly';
-    } else if (freq === 'yearly') {
-      monthsPerModal = 12;
-      advanceRebateRate = 0.02;
-      freqLabel = 'Yearly';
-    }
-
-    const modalBeforeAdvanceRebate = netMonthly * monthsPerModal;
-    const advanceRebateAmount = modalBeforeAdvanceRebate * advanceRebateRate;
-    const modalBase = Math.round(modalBeforeAdvanceRebate - advanceRebateAmount);
-
-    // Effective Sep 22, 2025: Individual Life Insurance GST = 0%
+    const modalBase = Math.max(10, lookup.grossModal - lookup.saRebateModal - lookup.advanceRebateAmount);
     const gstYear1 = includeLegacyGst ? Math.round(modalBase * 0.045) : 0;
     const gstRenewal = includeLegacyGst ? Math.round(modalBase * 0.0225) : 0;
     const modalPayableYear1 = modalBase + gstYear1;
     const modalPayableRenewal = modalBase + gstRenewal;
 
-    const paymentsPerYear = 12 / monthsPerModal;
     const totalPremiumPaid =
       modalPayableYear1 * paymentsPerYear +
       modalPayableRenewal * paymentsPerYear * Math.max(0, payingTerm - 1);
 
-    // Bonus Calculation: (SA / 1000) * bonusPer1000 * bonusYears
     const annualBonus = (sumAssured / 1000) * plan.bonusPer1000;
-    const totalBonus = annualBonus * bonusYears;
+    const totalBonus = annualBonus * term;
 
-    // Terminal Bonus (Santosh & Suraksha, Term >= 20 yrs): Rs 20 per Rs 10,000 SA, max Rs 1,000
     let terminalBonus = 0;
     if (plan.terminalBonusEligible && term >= 20) {
       terminalBonus = Math.min(1000, Math.floor(sumAssured / 10000) * 20);
     }
 
-    // Money-Back Survival Benefits
     const survivalBenefits = [];
     if (plan.id === 'pli_sumangal' || plan.id === 'rpli_sumangal') {
       if (term === 15) {
@@ -318,12 +459,13 @@ window.LuckyCalculators = (function () {
       survivalBenefits.push({ year: 10, amount: sumAssured * 0.60 + totalBonus, label: '60% SA + Full Bonus at Maturity' });
     }
 
-    const totalMaturityBenefit = sumAssured + totalBonus + terminalBonus;
+    const maturityBasePlusBonus = sumAssured + totalBonus;
+    const totalWithTerminal = maturityBasePlusBonus + terminalBonus;
 
     let medicalStatus = 'Medical Examination Mandatory';
-    if (isChildPlan) {
-      medicalStatus = 'No Medical Exam Necessary for Child';
-    } else if (plan.category === 'PLI') {
+    const isChildPlan = plan.id === 'pli_bal_jeevan' || plan.id === 'rpli_bal_jeevan';
+    if (isChildPlan) medicalStatus = 'No Medical Exam Necessary for Child';
+    else if (plan.category === 'PLI') {
       if (sumAssured <= 200000) medicalStatus = 'Non-Medical Eligible (PLI ≤ ₹2L regardless of age)';
       else if (sumAssured <= 500000 && age <= 40) medicalStatus = 'Non-Medical Eligible (PLI ≤ ₹5L for age ≤ 40)';
     } else if (plan.category === 'RPLI') {
@@ -337,13 +479,12 @@ window.LuckyCalculators = (function () {
       term,
       payingTerm,
       sumAssured,
-      freqLabel,
-      ratePer5000,
-      isExactTable,
-      grossMonthly,
-      saRebateMonthly,
-      advanceRebateRate,
-      advanceRebateAmount,
+      freqLabel: freqLabels[freq] || 'Yearly',
+      tableRateLabel: lookup.tableRateLabel,
+      isExactTable: lookup.isExactTable,
+      grossModal: lookup.grossModal,
+      saRebateModal: lookup.saRebateModal,
+      advanceRebateAmount: lookup.advanceRebateAmount,
       modalBase,
       gstYear1,
       gstRenewal,
@@ -353,45 +494,32 @@ window.LuckyCalculators = (function () {
       annualBonus,
       totalBonus,
       terminalBonus,
-      totalMaturityBenefit,
-      netGain: totalMaturityBenefit - totalPremiumPaid,
+      maturityBasePlusBonus,
+      totalWithTerminal,
+      netGain: totalWithTerminal - totalPremiumPaid,
       medicalStatus,
       survivalBenefits
     };
   }
 
-  function ageNextBirthday(dobStr) {
-    if (!dobStr) return null;
-    const dob = new Date(dobStr);
-    if (isNaN(dob.getTime())) return null;
-    const now = new Date();
-    const completed = now.getFullYear() - dob.getFullYear() -
-      (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate()) ? 1 : 0);
-    return completed + 1;
+  /**
+   * Generate Dak Sewa-style multi-maturity Quotation Matrix (for Santosh / Gram Santosh)
+   */
+  function getMaturityMatrix(planId, age, sumAssured, freq, includeLegacyGst) {
+    const plan = window.LUCKY_DATA.insurancePlans[planId];
+    if (!plan || plan.modeType !== 'maturityAge') return [];
+    return plan.maturityOptions
+      .filter((m) => m >= age + 5)
+      .map((matAge) => calculateInsurance({
+        planId,
+        sumAssured,
+        age,
+        targetAge: matAge,
+        frequency: freq,
+        includeLegacyGst
+      }));
   }
 
-  /**
-   * PDF Page 5: Late fee = 1% per month; Revival interest = 12% p.a.
-   */
-  function calculateLateOrRevival(monthlyPremium, unpaidMonths) {
-    const m = Math.max(1, Math.min(60, Math.round(Number(unpaidMonths) || 1)));
-    const p = Math.max(10, Number(monthlyPremium) || 0);
-    const totalDue = p * m;
-    const lateFee1Pct = Math.round(totalDue * 0.01 * m);
-    const revivalInt12Pct = Math.round(p * m * 0.12 * (m / 24));
-    return {
-      months: m,
-      principalDue: totalDue,
-      lateFee1Pct,
-      revivalInt12Pct,
-      totalWithLateFee: totalDue + lateFee1Pct,
-      totalRevival: totalDue + revivalInt12Pct
-    };
-  }
-
-  /**
-   * Solve annualized IRR for annual cashflows (-P for payingTerm years, +M at term)
-   */
   function solveIRR(annualOutflow, payingTerm, maturityAmount, totalTerm) {
     if (annualOutflow <= 0 || maturityAmount <= 0) return 0;
     let low = -0.1;
@@ -399,49 +527,57 @@ window.LuckyCalculators = (function () {
     for (let iter = 0; iter < 50; iter++) {
       const mid = (low + high) / 2;
       let npv = maturityAmount / Math.pow(1 + mid, totalTerm);
-      for (let y = 0; y < payingTerm; y++) {
-        npv -= annualOutflow / Math.pow(1 + mid, y);
-      }
+      for (let y = 0; y < payingTerm; y++) npv -= annualOutflow / Math.pow(1 + mid, y);
       if (npv > 0) low = mid;
       else high = mid;
     }
     return ((low + high) / 2) * 100;
   }
 
-  /**
-   * Compare PLI / RPLI vs LIC vs Private Insurers
-   */
   function compareInsurers(age, term, sumAssured, includeLegacyGst) {
     const safeAge = Math.max(19, Math.min(55, Math.round(Number(age) || 30)));
     const safeTerm = Math.max(10, Math.min(35, Math.round(Number(term) || 20)));
     const safeSA = Math.max(100000, Math.min(5000000, Number(sumAssured) || 500000));
 
-    // Baseline PLI Santosh quote for comparison scaling
+    // Use nearest valid Santosh maturity age or exact interpolated table
+    const validMats = [35, 40, 45, 50, 55, 58, 60].filter((m) => m >= safeAge + 5);
+    const nearestMat = validMats.reduce((best, cur) => (Math.abs((cur - safeAge) - safeTerm) < Math.abs((best - safeAge) - safeTerm) ? cur : best), validMats[0] || 60);
     const basePli = calculateInsurance({
       planId: 'pli_santosh',
       sumAssured: safeSA,
       age: safeAge,
-      targetAge: safeAge + safeTerm,
+      targetAge: nearestMat,
+      frequency: 'yearly',
+      includeLegacyGst
+    });
+    const baseRpli = calculateInsurance({
+      planId: 'rpli_santosh',
+      sumAssured: Math.min(1000000, safeSA),
+      age: safeAge,
+      targetAge: nearestMat,
       frequency: 'yearly',
       includeLegacyGst
     });
 
+    const pliAnnualNormalized = Math.round(basePli.modalBase * (basePli.term / safeTerm));
+
     return window.LUCKY_DATA.insurerBenchmarks.map((b) => {
-      let annualPremium = Math.round(basePli.modalBase * b.premiumFactorVsPli);
+      let annualPremium = Math.round(pliAnnualNormalized * b.premiumFactorVsPli);
       let payingYears = safeTerm;
       let bonusRate = b.bonusPer1000;
       let extraFinalBonus = 0;
 
       if (b.id === 'pli_santosh') {
-        annualPremium = basePli.modalBase;
+        annualPremium = pliAnnualNormalized;
         extraFinalBonus = safeTerm >= 20 ? Math.min(1000, Math.floor(safeSA / 10000) * 20) : 0;
+      } else if (b.id === 'rpli_santosh') {
+        const scale = safeSA / Math.min(1000000, safeSA);
+        annualPremium = Math.round(baseRpli.modalBase * scale * (baseRpli.term / safeTerm));
       } else if (b.id === 'lic_labh') {
-        // LIC Jeevan Labh: Limited pay (16 pay for 25y, 15 pay for 21y, 10 pay for 16y)
         payingYears = safeTerm >= 24 ? 16 : safeTerm >= 19 ? 15 : 10;
-        annualPremium = Math.round((basePli.modalBase * safeTerm / payingYears) * 1.12);
+        annualPremium = Math.round((pliAnnualNormalized * safeTerm / payingYears) * 1.12);
         extraFinalBonus = safeTerm >= 15 ? Math.round((safeSA / 1000) * 25) : 0;
       } else if (b.id === 'lic_endowment') {
-        // Calibrated to LIC Plan 914 (Age 30, Term 20, SA 5L -> ~Rs 23,225 base)
         extraFinalBonus = safeTerm >= 15 ? Math.round((safeSA / 1000) * 20) : 0;
       } else if (b.id === 'sbi_shubh') {
         bonusRate = safeTerm >= 25 ? 55 : safeTerm >= 20 ? 52.5 : safeTerm >= 15 ? 52 : 51.5;
@@ -477,6 +613,7 @@ window.LuckyCalculators = (function () {
     calculateLateOrRevival,
     calculatePOSB,
     calculateInsurance,
+    getMaturityMatrix,
     compareInsurers
   };
 })();

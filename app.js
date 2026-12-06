@@ -9,8 +9,8 @@
 
   let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
   let currentLang = localStorage.getItem(STORAGE_KEYS.lang) || 'en';
-  let currentScreen = 'home';
   let promoIdx = 0;
+  let activeTeluguCat = 'ALL';
 
   function escapeHtml(str) {
     return String(str || '')
@@ -61,7 +61,6 @@
     document.getElementById('greetingSub').textContent = t.welcomeSub;
     document.getElementById('navHomeLbl').textContent = t.navHome;
     document.getElementById('navTrackLbl').textContent = t.navTrack;
-    document.getElementById('navServicesLbl').textContent = t.navServices;
     document.getElementById('navCalcLbl').textContent = t.navCalc;
     document.getElementById('navCharterLbl').textContent = t.navCharter;
   }
@@ -86,7 +85,6 @@
   }
 
   function showScreen(screenId, calcTab, presetPlan) {
-    currentScreen = screenId;
     document.querySelectorAll('.screen').forEach((el) => {
       el.classList.toggle('active', el.id === 'screen-' + screenId);
     });
@@ -95,9 +93,7 @@
     });
     document.getElementById('headerBackBtn').classList.toggle('visible', screenId !== 'home');
 
-    if (screenId === 'calculators' && calcTab) {
-      switchCalcTab(calcTab);
-    }
+    if (screenId === 'calculators' && calcTab) switchCalcTab(calcTab);
     if (presetPlan) {
       document.getElementById('insPlan').value = presetPlan;
       syncInsPlanControls();
@@ -218,13 +214,10 @@
           <div class="kv-row"><span>Weight / Tariff</span><strong>${escapeHtml(article.weight)} • ${escapeHtml(article.tariff)}</strong></div>
           <div class="kv-row"><span>ePOD / Delivery</span><strong>${escapeHtml(article.deliveredTo)}</strong></div>
         </div>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:8px;">
-          ${article.isSimulated ? 'Simulated offline demo timeline.' : 'Sample demo timeline.'} For live official status, tap below:
-        </p>
         <div style="margin-top:8px;">
           <a href="https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx" target="_blank" rel="noopener" class="btn-outline" style="width:100%;justify-content:center;">Check Live on Official India Post Portal ↗</a>
         </div>
-        <div class="section-header" style="margin-bottom:4px;"><span class="section-title" style="font-size:12.5px;">Transit History</span></div>
+        <div class="section-header" style="margin-bottom:4px;"><span class="section-title" style="font-size:12.5px;">Transit History (Demo)</span></div>
         <div class="timeline">${eventsHtml}</div>
       </div>
     `;
@@ -318,7 +311,6 @@
       <tbody>${rows}</tbody>`;
   }
 
-  // Shared Plan Target Helper (enforces PDF Page 2 Sumangal max age 40 for 20y / 45 for 15y)
   function populatePlanTargets(plan, age, selectEl, labelEl) {
     let options = [];
     if (plan.modeType === 'maturityAge') {
@@ -326,7 +318,7 @@
       options = plan.maturityOptions.filter((m) => m >= age + 5);
       if (!options.length) options = [60];
       selectEl.innerHTML = options.map((m) => `<option value="${m}">${m} Yrs (Term ${m - age}y)</option>`).join('');
-      if (options.includes(55)) selectEl.value = '55';
+      if (options.includes(60)) selectEl.value = '60';
     } else if (plan.modeType === 'ceasingAge') {
       labelEl.textContent = 'Ceasing Age';
       options = plan.ceasingOptions.filter((c) => c >= age + 5);
@@ -336,14 +328,11 @@
     } else {
       labelEl.textContent = 'Policy Term';
       let terms = plan.termOptions.slice();
-      if (plan.id === 'pli_sumangal' && age > 40) {
-        terms = terms.filter((t) => t <= 15);
-      }
+      if (plan.id === 'pli_sumangal' && age > 40) terms = terms.filter((t) => t <= 15);
       selectEl.innerHTML = terms.map((t) => `<option value="${t}">${t} Years</option>`).join('');
     }
   }
 
-  // PLI & RPLI Calculator
   function renderBonusRatesTable() {
     const plans = Object.values(window.LUCKY_DATA.insurancePlans);
     const fmt = window.LuckyCalculators.formatINR;
@@ -371,7 +360,7 @@
 
     ageInput.min = plan.minAge;
     ageInput.max = plan.maxAge;
-    const defaultAge = plan.minAge < 15 ? 10 : 25;
+    const defaultAge = plan.minAge < 15 ? 10 : 32;
     const age = Math.max(plan.minAge, Math.min(plan.maxAge, Number(ageInput.value) || defaultAge));
     ageInput.value = age;
 
@@ -384,28 +373,61 @@
     document.getElementById('insPlanSummary').textContent = plan.summary;
   }
 
+  function buildMaturityMatrixCard(planId, age, sumAssured, freq, includeLegacyGst, selectedMatAge) {
+    const list = window.LuckyCalculators.getMaturityMatrix(planId, age, sumAssured, freq, includeLegacyGst);
+    if (!list.length) return '';
+    const fmt = window.LuckyCalculators.formatINR;
+    const rows = list
+      .map(
+        (m) => `
+      <tr class="${m.maturityAge === selectedMatAge ? 'highlight-row' : ''}">
+        <td><strong>${m.maturityAge}</strong></td>
+        <td>${m.term}y</td>
+        <td>${fmt(m.grossModal)}</td>
+        <td>${fmt(m.saRebateModal)}</td>
+        <td>${fmt(m.gstYear1)}</td>
+        <td><strong>${fmt(m.modalPayableYear1)}</strong></td>
+        <td>${fmt(m.totalBonus)}</td>
+        <td><strong>${fmt(m.maturityBasePlusBonus)}</strong></td>
+      </tr>`
+      )
+      .join('');
+    return `
+      <div class="card">
+        <div class="card-title"><span>All Maturity Ages Quotation (${escapeHtml(list[0].freqLabel)})</span><span class="badge badge-blue">Dak Sewa Format</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Mat. Age</th><th>Dur.</th><th>Premium</th><th>Rebate</th><th>Tax</th><th>Net Prem.</th><th>Total Bonus</th><th>Maturity</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <p class="help-hint" style="margin-top:6px;">* Terminal Bonus of ₹20 per ₹10,000 SA (max ₹1,000) applies additionally for WLA &amp; EA policies with term ≥ 20 years.</p>
+      </div>`;
+  }
+
   function renderInsuranceResult() {
     const planId = document.getElementById('insPlan').value;
     const plan = window.LUCKY_DATA.insurancePlans[planId];
     const targetVal = Number(document.getElementById('insTarget').value);
+    const freq = document.getElementById('insFreq').value;
+    const legacyGst = document.getElementById('insLegacyGst').checked;
+
     const res = window.LuckyCalculators.calculateInsurance({
       planId,
       sumAssured: document.getElementById('insSA').value,
       age: document.getElementById('insAge').value,
       targetAge: plan.modeType !== 'fixedTerm' ? targetVal : undefined,
       fixedTerm: plan.modeType === 'fixedTerm' ? targetVal : undefined,
-      frequency: document.getElementById('insFreq').value,
-      includeLegacyGst: document.getElementById('insLegacyGst').checked
+      frequency: freq,
+      includeLegacyGst: legacyGst
     });
 
     const fmt = window.LuckyCalculators.formatINR;
     const exactBadge = res.isExactTable
-      ? '<span class="badge badge-green">Exact Verified India Post Table Rate</span>'
-      : '<span class="badge badge-blue">Calibrated India Post Actuarial Rate</span>';
+      ? '<span class="badge badge-green">Exact Official PDF Table</span>'
+      : '<span class="badge badge-blue">Calibrated Modal Rate</span>';
 
-    const lateEst = window.LuckyCalculators.calculateLateOrRevival(Math.max(10, res.grossMonthly - res.saRebateMonthly), 2);
-    const advancePctLabel = res.advanceRebateRate > 0 ? (res.advanceRebateRate * 100).toFixed(res.advanceRebateRate === 0.005 ? 1 : 0) : '0';
-
+    const matrixHtml = buildMaturityMatrixCard(planId, res.age, res.sumAssured, freq, legacyGst, res.maturityAge);
     const survivalHtml = res.survivalBenefits.length
       ? `
       <div class="card">
@@ -424,35 +446,33 @@
     document.getElementById('insResultContainer').innerHTML = `
       <div class="hero-result">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-          <span class="hero-result-label">${escapeHtml(res.plan.name)} (${escapeHtml(res.freqLabel)})</span>
+          <span class="hero-result-label">${escapeHtml(res.plan.name)} (${escapeHtml(res.freqLabel)} Net Premium)</span>
           ${exactBadge}
         </div>
         <div class="hero-result-value">${fmt(res.modalPayableYear1)} <span style="font-size:12px;font-weight:700;color:var(--text-secondary);">/ ${escapeHtml(res.freqLabel)}</span></div>
         <div class="kpi-grid">
           <div class="kpi-box"><span>Total Premium Paid</span><strong>${fmt(res.totalPremiumPaid)}</strong></div>
-          <div class="kpi-box"><span>Bonus (₹${res.plan.bonusPer1000}/1k)</span><strong style="color:var(--success);">${fmt(res.totalBonus)}</strong></div>
-          <div class="kpi-box"><span>Est. Maturity</span><strong style="color:var(--red-700);">${fmt(res.totalMaturityBenefit)}</strong></div>
+          <div class="kpi-box"><span>Total Bonus (₹${res.plan.bonusPer1000}/1k)</span><strong style="color:var(--success);">${fmt(res.totalBonus)}</strong></div>
+          <div class="kpi-box"><span>Maturity (SA + Bonus)</span><strong style="color:var(--red-700);">${fmt(res.maturityBasePlusBonus)}</strong></div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>Exact PDF Rules &amp; Breakdown</span></div>
+        <div class="card-title"><span>Exact PDF Breakdown</span></div>
         <div class="kv-list">
           <div class="kv-row"><span>Entry → Maturity Age</span><strong>${res.age} → ${res.maturityAge} yrs (${res.term}y cover, ${res.payingTerm}y pay)</strong></div>
-          <div class="kv-row"><span>Sum Assured</span><strong>${fmt(res.sumAssured)}</strong></div>
-          <div class="kv-row"><span>Medical Check (PDF Page 5)</span><strong>${escapeHtml(res.medicalStatus)}</strong></div>
-          <div class="kv-row"><span>Tabular Rate (per ₹5,000 SA)</span><strong>₹${res.ratePer5000}</strong></div>
-          <div class="kv-row"><span>Gross Monthly Premium</span><strong>${fmt(res.grossMonthly, 2)}</strong></div>
-          <div class="kv-row"><span>SA Rebate (₹1 / ₹20,000 SA/mo)</span><strong style="color:var(--success);">- ${fmt(res.saRebateMonthly)}/mo</strong></div>
-          <div class="kv-row"><span>Advance Rebate (${advancePctLabel}%)</span><strong style="color:var(--success);">- ${fmt(res.advanceRebateAmount)}</strong></div>
-          <div class="kv-row"><span>GST</span><strong>${res.gstYear1 > 0 ? fmt(res.gstYear1) + ' (Yr1) / ' + fmt(res.gstRenewal) + ' (Ren)' : '₹0 (0% Exempt Sep 2025+)'}</strong></div>
-          <div class="kv-row"><span>Annual Bonus Addition</span><strong>${fmt(res.annualBonus)} / yr</strong></div>
-          <div class="kv-row"><span>Terminal Bonus (Term ≥ 20y)</span><strong>${fmt(res.terminalBonus)}</strong></div>
-          <div class="kv-row"><span>Loan / Surrender (PDF Page 6)</span><strong>${res.plan.loanYears ? 'Loan ' + res.plan.loanYears + 'y • Surrender ' + res.plan.surrenderYears + 'y' : 'Not Available on AEA / Children'}</strong></div>
-          <div class="kv-row"><span>Late Fee Sample (2m @ 1%/mo)</span><strong>${fmt(lateEst.lateFee1Pct)} fine • Revival: 12% p.a.</strong></div>
-          <div class="kv-row"><span>Net Tax-Free Gain (10(10D))</span><strong style="color:var(--success);">+${fmt(res.netGain)}</strong></div>
+          <div class="kv-row"><span>Official Table Rate</span><strong>${escapeHtml(res.tableRateLabel)}</strong></div>
+          <div class="kv-row"><span>Gross Modal Premium</span><strong>${fmt(res.grossModal)}</strong></div>
+          <div class="kv-row"><span>Sum Assured Rebate</span><strong style="color:var(--success);">- ${fmt(res.saRebateModal)}</strong></div>
+          ${res.advanceRebateAmount > 0 ? `<div class="kv-row"><span>Advance Mode Rebate</span><strong style="color:var(--success);">- ${fmt(res.advanceRebateAmount)}</strong></div>` : ''}
+          <div class="kv-row"><span>GST</span><strong>${res.gstYear1 > 0 ? fmt(res.gstYear1) : '₹0 (0% Exempt)'}</strong></div>
+          <div class="kv-row"><span>Bonus per Annum</span><strong>${fmt(res.annualBonus)} / yr</strong></div>
+          <div class="kv-row"><span>Terminal Bonus (Term ≥ 20y)</span><strong>${fmt(res.terminalBonus)} ${res.terminalBonus > 0 ? '(Total ' + fmt(res.totalWithTerminal) + ')' : ''}</strong></div>
+          <div class="kv-row"><span>Medical Check (PDF Rule)</span><strong>${escapeHtml(res.medicalStatus)}</strong></div>
+          <div class="kv-row"><span>Loan / Surrender</span><strong>${res.plan.loanYears ? 'Loan ' + res.plan.loanYears + 'y • Surrender ' + res.plan.surrenderYears + 'y' : 'Not Available'}</strong></div>
         </div>
       </div>
+      ${matrixHtml}
       ${survivalHtml}
     `;
   }
@@ -461,7 +481,7 @@
   function syncQuoteTargets() {
     const planId = document.getElementById('qPlan').value;
     const plan = window.LUCKY_DATA.insurancePlans[planId];
-    const dobAge = window.LuckyCalculators.ageNextBirthday(document.getElementById('qDob').value) || 28;
+    const dobAge = window.LuckyCalculators.ageNextBirthday(document.getElementById('qDob').value) || 32;
     const clampedAge = Math.max(plan.minAge, Math.min(plan.maxAge, dobAge));
     const saInput = document.getElementById('qSA');
     saInput.min = plan.minSA;
@@ -473,12 +493,13 @@
 
   function renderLiveQuote() {
     const name = document.getElementById('qName').value.trim() || 'Valued Citizen';
-    const rawAge = window.LuckyCalculators.ageNextBirthday(document.getElementById('qDob').value) || 28;
+    const rawAge = window.LuckyCalculators.ageNextBirthday(document.getElementById('qDob').value) || 32;
     const mobileOrPin = document.getElementById('qMobile').value.trim() || '—';
     const planId = document.getElementById('qPlan').value;
     const plan = window.LUCKY_DATA.insurancePlans[planId];
     const clampedAge = Math.max(plan.minAge, Math.min(plan.maxAge, rawAge));
     const targetVal = Number(document.getElementById('qTarget').value);
+    const freq = document.getElementById('qFreq').value;
 
     const res = window.LuckyCalculators.calculateInsurance({
       planId,
@@ -486,7 +507,7 @@
       age: clampedAge,
       targetAge: plan.modeType !== 'fixedTerm' ? targetVal : undefined,
       fixedTerm: plan.modeType === 'fixedTerm' ? targetVal : undefined,
-      frequency: document.getElementById('qFreq').value,
+      frequency: freq,
       includeLegacyGst: false
     });
 
@@ -494,29 +515,29 @@
     const adv = window.LUCKY_DATA.contactAdvisor;
     const quoteRef = 'LIQ-' + String(Date.now()).slice(-6);
     const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-    const ageNote = rawAge !== clampedAge ? ` (adjusted to ${plan.minAge}–${plan.maxAge})` : '';
+    const matrixHtml = buildMaturityMatrixCard(planId, res.age, res.sumAssured, freq, false, res.maturityAge);
 
     document.getElementById('quotePreviewContainer').innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Live Quote • ${escapeHtml(quoteRef)}</span>
+          <span>PLI / RPLI Quotation Report • ${escapeHtml(quoteRef)}</span>
           <span class="badge badge-green">${escapeHtml(todayStr)}</span>
         </div>
         <div class="hero-result">
-          <div class="hero-result-label">${escapeHtml(res.plan.name)} — ${escapeHtml(res.freqLabel)}</div>
+          <div class="hero-result-label">${escapeHtml(res.plan.name)} — ${escapeHtml(res.freqLabel)} Net Premium</div>
           <div class="hero-result-value">${fmt(res.modalPayableYear1)}</div>
           <div class="kpi-grid">
             <div class="kpi-box"><span>Sum Assured</span><strong>${fmt(res.sumAssured)}</strong></div>
             <div class="kpi-box"><span>Bonus (₹${res.plan.bonusPer1000}/1k)</span><strong style="color:var(--success);">${fmt(res.totalBonus)}</strong></div>
-            <div class="kpi-box"><span>Est. Maturity</span><strong style="color:var(--red-700);">${fmt(res.totalMaturityBenefit)}</strong></div>
+            <div class="kpi-box"><span>Maturity Value</span><strong style="color:var(--red-700);">${fmt(res.maturityBasePlusBonus)}</strong></div>
           </div>
         </div>
         <div class="kv-list">
-          <div class="kv-row"><span>Proposer</span><strong>${escapeHtml(name)} (${res.age}y${escapeHtml(ageNote)})</strong></div>
+          <div class="kv-row"><span>Proposer</span><strong>${escapeHtml(name)} (Age ${res.age}y)</strong></div>
           <div class="kv-row"><span>Mobile / PIN</span><strong>${escapeHtml(mobileOrPin)}</strong></div>
-          <div class="kv-row"><span>Term / Maturity</span><strong>${res.term}y cover (${res.payingTerm}y pay) • Age ${res.maturityAge}</strong></div>
-          <div class="kv-row"><span>Medical Status</span><strong>${escapeHtml(res.medicalStatus)}</strong></div>
-          <div class="kv-row"><span>Total Paid / Terminal Bonus</span><strong>${fmt(res.totalPremiumPaid)} / ${fmt(res.terminalBonus)}</strong></div>
+          <div class="kv-row"><span>Gross / Rebate / GST</span><strong>${fmt(res.grossModal)} / -${fmt(res.saRebateModal + res.advanceRebateAmount)} / ₹0</strong></div>
+          <div class="kv-row"><span>Medical Eligibility</span><strong>${escapeHtml(res.medicalStatus)}</strong></div>
+          <div class="kv-row"><span>Terminal Bonus (≥20y)</span><strong>${fmt(res.terminalBonus)}</strong></div>
         </div>
         <div class="formula-box">
           <strong>Contact for Proposal:</strong> ${escapeHtml(adv.name)}, ${escapeHtml(adv.designation)}, ${escapeHtml(adv.office)} • Cell: <strong>${escapeHtml(adv.phone)}</strong>
@@ -527,6 +548,7 @@
           <a href="${escapeHtml(adv.portalUrl)}" target="_blank" rel="noopener" class="btn-outline">Official Portal ↗</a>
         </div>
       </div>
+      ${matrixHtml}
     `;
 
     document.getElementById('printQuoteBtn').addEventListener('click', () => window.print());
@@ -572,6 +594,45 @@
       <tbody>${rows}</tbody>`;
   }
 
+  // Telugu Schemes Guide
+  function renderTeluguSchemes() {
+    const q = (document.getElementById('teluguSearchInput').value || '').trim().toLowerCase();
+    const list = (window.LUCKY_TELUGU_SCHEMES || []).filter((s) => {
+      if (activeTeluguCat !== 'ALL' && s.category !== activeTeluguCat) return false;
+      if (!q) return true;
+      return (
+        s.title.toLowerCase().includes(q) ||
+        s.eligibility.toLowerCase().includes(q) ||
+        s.benefits.toLowerCase().includes(q) ||
+        s.rate.toLowerCase().includes(q)
+      );
+    });
+
+    const container = document.getElementById('teluguSchemesList');
+    if (!list.length) {
+      container.innerHTML = `<div class="card"><p style="font-size:12.5px;color:var(--text-muted);">సరిపోలే పథకాలు కనుగొనబడలేదు.</p></div>`;
+      return;
+    }
+
+    container.innerHTML = list
+      .map(
+        (s) => `
+      <div class="telugu-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <h4>${escapeHtml(s.title)}</h4>
+          <span class="badge badge-red">${escapeHtml(s.category)}</span>
+        </div>
+        <span class="t-rate">${escapeHtml(s.rate)}</span>
+        <p><strong>అర్హత:</strong> ${escapeHtml(s.eligibility)}</p>
+        <p><strong>పరిమితులు:</strong> ${escapeHtml(s.limits)}</p>
+        <p><strong>కాలపరిమితి &amp; నియమాలు:</strong> ${escapeHtml(s.tenure)}</p>
+        <p><strong>పన్ను:</strong> ${escapeHtml(s.tax)}</p>
+        <p><strong>ప్రయోజనాలు:</strong> ${escapeHtml(s.benefits)}</p>
+      </div>`
+      )
+      .join('');
+  }
+
   // Citizen Charter & Rules
   function renderCharterSection() {
     const charterRows = window.LUCKY_DATA.citizenCharter
@@ -614,26 +675,18 @@
 
   function openFormulasSheet() {
     openModal(
-      'Official PDF Rules & Formulas',
+      'Official PDF Tables & Rules',
       `
       <div class="formula-box" style="margin-top:0;">
-        <strong>1. PLI &amp; RPLI Bonus Rates (PDF Page 6)</strong><br/>
-        <code>Bonus = (SA / 1,000) × Rate × Years</code><br/>
-        PLI: Suraksha/Suvidha ₹76 • Santosh/Yugal/Bal Jeevan Bima ₹52 • Sumangal ₹48.<br/>
-        RPLI: Gram Suraksha/Gram Suvidha ₹60 • Gram Santosh/Gram Bal Jeevan Bima ₹48 • Gram Sumangal/Gram Priya ₹45.
+        <strong>1. Exact Official Rate Tables Integrated</strong><br/>
+        • PLI: Table-I (Suraksha), Table-II/II-A/II-B/II-C (Santosh M/Q/HY/Y), Table-III (Suvidha), Table-IV (Sumangal), Table-V (Yugal Suraksha).<br/>
+        • RPLI: Table-VII (Gram Suraksha Q/Y), Table-VIII (Gram Suvidha), Table-IX (Gram Santosh M/Q/Y), Table-X (Gram Sumangal), Table-XI (Gram Priya).
       </div>
       <div class="formula-box">
-        <strong>2. Rebates, Terminal Bonus &amp; Late Fee (PDF Pages 5–6)</strong><br/>
-        • SA Rebate: <code>₹1/month per ₹20,000 SA</code> (EA/WLA/AEA)<br/>
-        • Advance Rebate: PLI <code>1% (6m) / 2% (12m)</code>; RPLI <code>0.5% (3m) / 1% (6m) / 2% (12m)</code><br/>
+        <strong>2. Rebates, Terminal Bonus &amp; GST</strong><br/>
+        • SA Rebate: <code>₹1/mo per ₹20,000 SA</code> (Yugal: ₹1 on ₹40k + ₹1 per ₹10k above ₹40k)<br/>
         • Terminal Bonus: <code>₹20 per ₹10,000 SA (max ₹1,000)</code> for WLA/EA ≥ 20y<br/>
-        • Late Fee: <code>1%/month</code> • Revival: <code>12% p.a.</code> • Loan: <code>10% p.a.</code>
-      </div>
-      <div class="formula-box">
-        <strong>3. POSB Compounding Rules</strong><br/>
-        • SSY (8.2%) &amp; PPF (7.1%): Annual compounding<br/>
-        • RD (6.7%), TD (6.9–7.5%) &amp; MSSC (7.5%): Quarterly compounding<br/>
-        • KVP (7.5%): Doubles in <code>115 months (9Y 7M)</code>.
+        • GST on Individual Life Insurance: <code>0%</code> (Sep 2025+).
       </div>`
     );
   }
@@ -660,9 +713,12 @@
       'Advisor & Helpline Support',
       `
       <div class="contact-banner" style="margin-bottom:10px;">
-        <div>
-          <h3>${escapeHtml(adv.name)}</h3>
-          <p>${escapeHtml(adv.designation)} • ${escapeHtml(adv.office)} • Cell: ${escapeHtml(adv.phone)}</p>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="advisor-photo.jpg" alt="${escapeHtml(adv.name)}" class="advisor-photo-sm" />
+          <div>
+            <h3>${escapeHtml(adv.name)}</h3>
+            <p>${escapeHtml(adv.designation)} • ${escapeHtml(adv.office)} • Cell: ${escapeHtml(adv.phone)}</p>
+          </div>
         </div>
         <a href="tel:${escapeHtml(adv.phone)}" class="btn-gold">Call</a>
       </div>
@@ -690,6 +746,7 @@
     syncQuoteTargets();
     renderLiveQuote();
     renderComparison();
+    renderTeluguSchemes();
     renderCharterSection();
 
     document.getElementById('toggleFrameBtn').addEventListener('click', (e) => {
@@ -746,15 +803,28 @@
 
     document.getElementById('insPlan').addEventListener('change', () => { syncInsPlanControls(); renderInsuranceResult(); });
     document.getElementById('insAge').addEventListener('change', () => { syncInsPlanControls(); renderInsuranceResult(); });
+    document.getElementById('insFreq').addEventListener('change', renderInsuranceResult);
+    document.getElementById('insTarget').addEventListener('change', renderInsuranceResult);
     document.getElementById('insLegacyGst').addEventListener('change', renderInsuranceResult);
     document.getElementById('insForm').addEventListener('submit', (e) => { e.preventDefault(); renderInsuranceResult(); });
 
     document.getElementById('qPlan').addEventListener('change', () => { syncQuoteTargets(); renderLiveQuote(); });
     document.getElementById('qDob').addEventListener('change', () => { syncQuoteTargets(); renderLiveQuote(); });
+    document.getElementById('qFreq').addEventListener('change', renderLiveQuote);
+    document.getElementById('qTarget').addEventListener('change', renderLiveQuote);
     document.getElementById('quoteForm').addEventListener('submit', (e) => { e.preventDefault(); renderLiveQuote(); });
 
     document.getElementById('cmpLegacyGst').addEventListener('change', renderComparison);
     document.getElementById('compareForm').addEventListener('submit', (e) => { e.preventDefault(); renderComparison(); });
+
+    document.getElementById('teluguSearchInput').addEventListener('input', renderTeluguSchemes);
+    document.querySelectorAll('#teluguFilterChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeTeluguCat = chip.dataset.tcat;
+        document.querySelectorAll('#teluguFilterChips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+        renderTeluguSchemes();
+      });
+    });
   }
 
   document.addEventListener('DOMContentLoaded', init);

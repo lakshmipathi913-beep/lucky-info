@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lucky Info — Dak Sewa UI • Track N Trace • Savings &amp; PLI/RPLI</title>
+  <title>Lucky Info — Dak Sewa UI • Track N Trace • Savings • PLI/RPLI • తెలుగు</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#c62828" />
   <link rel="stylesheet" href="style.css" />
@@ -12,7 +12,7 @@
   <div class="desktop-toolbar">
     <span class="badge-replica">
       <span class="dot-live"></span>
-      Lucky Info • Dak Sewa UI (Savings, PLI/RPLI, Track N Trace &amp; LIC Comparison)
+      Lucky Info • Dak Sewa UI (Exact PDF Tables, Track N Trace &amp; Telugu Guide)
     </span>
     <button id="toggleFrameBtn" class="toolbar-btn" type="button">Switch to Full Width</button>
   </div>
@@ -54,8 +54,24 @@
 
     <!-- Scrollable Main Area -->
     <main class="app-content">
-      <!-- 1. HOME / DAK SEWA DASHBOARD -->
+      <!-- 1. HOME / FIRST OPENING SCREEN (with Attached Person Photo) -->
       <section id="screen-home" class="screen active">
+        <!-- Attached Person Portrait Opening Card -->
+        <div class="advisor-opening-card">
+          <img src="advisor-photo.jpg" alt="M. Lakshmipathi, Postal Assistant, Lankalakoderu SO" class="advisor-photo" />
+          <div class="advisor-meta">
+            <span class="role-tag">INDIA POST • LUCKY INFO</span>
+            <h3>M. Lakshmipathi</h3>
+            <p>Postal Assistant • Lankalakoderu SO</p>
+            <p style="font-weight:800;color:var(--red-700);">Cell: 8919009500</p>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+              <a href="tel:8919009500" class="btn-red-sm" style="padding:5px 10px;font-size:11px;">Call</a>
+              <a href="https://wa.me/918919009500" target="_blank" rel="noopener" class="btn-gold" style="padding:5px 10px;font-size:11px;">WhatsApp</a>
+              <button type="button" class="btn-outline" style="padding:5px 10px;font-size:11px;" data-nav="calculators" data-calctab="quote">Live Quote</button>
+            </div>
+          </div>
+        </div>
+
         <div class="greeting-row">
           <div class="greeting-text">
             <h2>Hi, Citizen</h2>
@@ -71,14 +87,14 @@
         <div class="promo-carousel">
           <div id="promoTag" class="promo-tag">PLI / RPLI • Low Premium High Bonus</div>
           <div id="promoTitle" class="promo-title">Insuring Lives, Assuring Happiness with India Post</div>
-          <div id="promoDesc" class="promo-desc">Verified Bonus up to ₹76/₹1,000 SA/yr, 0% GST, and instant Live Proposal Quotes.</div>
+          <div id="promoDesc" class="promo-desc">Exact PDF Table Premiums, Bonus up to ₹76/₹1k, 0% GST &amp; Live Quote.</div>
           <div class="promo-footer">
             <button id="promoCtaBtn" type="button" class="btn-red-sm">Get Live Quote</button>
             <div class="carousel-dots" id="promoDots"></div>
           </div>
         </div>
 
-        <!-- 2 Primary Action Cards (Track N Trace + Live Quote) -->
+        <!-- 2 Primary Action Cards -->
         <div class="primary-duo">
           <button type="button" class="primary-action-card" data-nav="track">
             <div class="blush-icon">📦</div>
@@ -88,11 +104,11 @@
             </div>
           </button>
 
-          <button type="button" class="primary-action-card" data-nav="calculators" data-calctab="quote">
-            <div class="blush-icon">🧾</div>
+          <button type="button" class="primary-action-card" data-nav="telugu">
+            <div class="blush-icon">తె</div>
             <div>
-              <strong>Live Quote</strong>
-              <span>Instant PLI / RPLI PDF</span>
+              <strong>తెలుగు పథకాలు</strong>
+              <span>All India Post Schemes</span>
             </div>
           </button>
         </div>
@@ -105,7 +121,11 @@
           </button>
           <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance">
             <div class="blush-icon">🛡️</div>
-            <span class="tile-label">PLI / RPLI Premium</span>
+            <span class="tile-label">PLI / RPLI Exact</span>
+          </button>
+          <button type="button" class="tile-card" data-nav="calculators" data-calctab="quote">
+            <div class="blush-icon">🧾</div>
+            <span class="tile-label">Live Quote</span>
           </button>
           <button type="button" class="tile-card" data-nav="calculators" data-calctab="compare">
             <div class="blush-icon">⚖️</div>
@@ -119,10 +139,6 @@
             <div class="blush-icon">📊</div>
             <span class="tile-label">Bonus &amp; Rules</span>
           </button>
-          <button type="button" class="tile-card" data-nav="charter">
-            <div class="blush-icon">📞</div>
-            <span class="tile-label">Lankalakoderu Contact</span>
-          </button>
         </div>
 
         <div class="section-header">
@@ -130,15 +146,6 @@
           <button type="button" class="section-link" data-nav="track">Open Track N Trace</button>
         </div>
         <div id="recentTrackedList"></div>
-
-        <!-- Local Contact Banner -->
-        <div class="contact-banner">
-          <div>
-            <h3>M. Lakshmipathi</h3>
-            <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
-          </div>
-          <a href="tel:8919009500" class="btn-gold">Call Now</a>
-        </div>
 
         <!-- Helpline Card -->
         <div class="helpline-card">
@@ -182,14 +189,14 @@
           <span class="pill-header">Citizen Services</span>
           <div class="grid-4">
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="savings"><div class="blush-icon">💰</div><span class="tile-label">POSB Saving Schemes</span></button>
-            <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance"><div class="blush-icon">🛡️</div><span class="tile-label">PLI Premium Calculator</span></button>
+            <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance"><div class="blush-icon">🛡️</div><span class="tile-label">PLI Exact Calculator</span></button>
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="insurance" data-preset="rpli_santosh"><div class="blush-icon">🌾</div><span class="tile-label">RPLI Gram Santosh</span></button>
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="quote"><div class="blush-icon">🧾</div><span class="tile-label">Live Quote Generator</span></button>
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="compare"><div class="blush-icon">⚖️</div><span class="tile-label">Compare LIC &amp; Private</span></button>
             <button type="button" class="tile-card" data-nav="track"><div class="blush-icon">📦</div><span class="tile-label">Track N Trace</span></button>
+            <button type="button" class="tile-card" data-nav="telugu"><div class="blush-icon">తె</div><span class="tile-label">తెలుగు పథకాలు</span></button>
             <button type="button" class="tile-card" data-nav="charter"><div class="blush-icon">📜</div><span class="tile-label">Citizen Charter</span></button>
             <button type="button" class="tile-card" id="svcBonusBtn"><div class="blush-icon">📊</div><span class="tile-label">PDF Bonus &amp; Rules</span></button>
-            <button type="button" class="tile-card" data-nav="charter"><div class="blush-icon">📞</div><span class="tile-label">Lankalakoderu Contact</span></button>
           </div>
         </div>
 
@@ -276,12 +283,12 @@
           </div>
         </div>
 
-        <!-- 4B. PLI & RPLI Exact PDF Calculator -->
+        <!-- 4B. PLI & RPLI Exact PDF Table Calculator -->
         <div id="calc-insurance" class="calc-pane" style="display: none;">
           <div class="card">
             <div class="card-title">
-              <span>PLI &amp; RPLI Calculator (PDF Rules)</span>
-              <span class="badge badge-green">0% GST</span>
+              <span>PLI &amp; RPLI Exact Calculator</span>
+              <span class="badge badge-green">Official PDF Tables</span>
             </div>
             <form id="insForm">
               <div class="form-group">
@@ -312,7 +319,7 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="insAge">Entry Age (Yrs)</label>
-                  <input id="insAge" class="form-control" type="number" min="5" max="55" value="25" />
+                  <input id="insAge" class="form-control" type="number" min="5" max="55" value="32" />
                 </div>
               </div>
               <div class="form-row">
@@ -324,9 +331,9 @@
                   <label class="form-label" for="insFreq">Payment Mode</label>
                   <select id="insFreq" class="form-control">
                     <option value="monthly">Monthly</option>
-                    <option value="quarterly">Quarterly (0.5% RPLI Rebate)</option>
-                    <option value="half_yearly">Half-Yearly (1% Rebate)</option>
-                    <option value="yearly">Yearly (2% Rebate)</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="half_yearly">Half-Yearly</option>
+                    <option value="yearly" selected>Yearly</option>
                   </select>
                 </div>
               </div>
@@ -335,7 +342,7 @@
                 <input id="insLegacyGst" type="checkbox" />
               </div>
               <div id="insPlanSummary" class="help-hint"></div>
-              <button class="btn-primary" type="submit" style="margin-top: 8px;">Calculate Premium &amp; Bonus</button>
+              <button class="btn-primary" type="submit" style="margin-top: 8px;">Calculate Exact Premium &amp; Bonus</button>
             </form>
           </div>
           <div id="insResultContainer"></div>
@@ -348,7 +355,7 @@
         <!-- 4C. Live Quote Generator -->
         <div id="calc-quote" class="calc-pane" style="display: none;">
           <div class="card" id="quoteFormCard">
-            <div class="card-title"><span>Generate Live PLI / RPLI Quote</span><span class="badge badge-green">Instant Proposal</span></div>
+            <div class="card-title"><span>Generate Live PLI / RPLI Quote</span><span class="badge badge-green">Dak Sewa Exact</span></div>
             <form id="quoteForm">
               <div class="form-group">
                 <label class="form-label" for="qName">Proposer Full Name</label>
@@ -357,7 +364,7 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="qDob">Date of Birth</label>
-                  <input id="qDob" class="form-control" type="date" value="1998-06-15" required />
+                  <input id="qDob" class="form-control" type="date" value="1995-06-15" required />
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="qMobile">Mobile / PIN Code</label>
@@ -395,9 +402,9 @@
                 <label class="form-label" for="qFreq">Payment Frequency</label>
                 <select id="qFreq" class="form-control">
                   <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly (0.5% RPLI Rebate)</option>
-                  <option value="half_yearly">Half-Yearly (1% Rebate)</option>
-                  <option value="yearly" selected>Yearly (2% Rebate)</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="half_yearly">Half-Yearly</option>
+                  <option value="yearly" selected>Yearly</option>
                 </select>
               </div>
               <button class="btn-primary" type="submit">Generate Live Quote</button>
@@ -414,11 +421,11 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="cmpAge">Entry Age (19–55)</label>
-                  <input id="cmpAge" class="form-control" type="number" min="19" max="55" value="30" />
+                  <input id="cmpAge" class="form-control" type="number" min="19" max="55" value="32" />
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="cmpTerm">Policy Term (10–35 Yrs)</label>
-                  <input id="cmpTerm" class="form-control" type="number" min="10" max="35" value="20" />
+                  <input id="cmpTerm" class="form-control" type="number" min="10" max="35" value="28" />
                 </div>
               </div>
               <div class="form-group">
@@ -440,12 +447,35 @@
         </div>
       </section>
 
-      <!-- 5. CITIZEN CHARTER & CONTACT -->
+      <!-- 5. TELUGU SCHEMES GUIDE (Separate Dedicated Section) -->
+      <section id="screen-telugu" class="screen">
+        <div class="card">
+          <div class="card-title">
+            <span>ఇండియా పోస్ట్ పథకాలు — తెలుగు వివరాలు</span>
+            <span class="badge badge-red">indiapost.gov.in</span>
+          </div>
+          <div class="form-group" style="margin-bottom: 8px;">
+            <input id="teluguSearchInput" class="form-control" type="text" placeholder="పథకం పేరు వెతకండి (e.g. SSY, PPF, Santosh, సురక్ష)..." />
+          </div>
+          <div class="chip-row" id="teluguFilterChips">
+            <button type="button" class="chip active" data-tcat="ALL">అన్నీ (22)</button>
+            <button type="button" class="chip" data-tcat="POSB">పొదుపు (POSB)</button>
+            <button type="button" class="chip" data-tcat="PLI">PLI బీమా</button>
+            <button type="button" class="chip" data-tcat="RPLI">RPLI గ్రామీణ బీమా</button>
+          </div>
+        </div>
+        <div id="teluguSchemesList"></div>
+      </section>
+
+      <!-- 6. CITIZEN CHARTER & CONTACT -->
       <section id="screen-charter" class="screen">
         <div class="contact-banner">
-          <div>
-            <h3>M. Lakshmipathi</h3>
-            <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="advisor-photo.jpg" alt="M. Lakshmipathi" class="advisor-photo-sm" />
+            <div>
+              <h3>M. Lakshmipathi</h3>
+              <p>Postal Assistant • Lankalakoderu SO • Cell: 8919009500</p>
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a href="tel:8919009500" class="btn-gold">Call 8919009500</a>
@@ -498,13 +528,13 @@
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span id="navTrackLbl">Track</span>
       </button>
-      <button type="button" class="nav-btn" data-tab="services">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span id="navServicesLbl">Services</span>
-      </button>
       <button type="button" class="nav-btn" data-tab="calculators">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
         <span id="navCalcLbl">Calculators</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="telugu">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>తెలుగు</span>
       </button>
       <button type="button" class="nav-btn" data-tab="charter">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -527,6 +557,8 @@
   </div>
 
   <script defer src="data.js"></script>
+  <script defer src="tables.js"></script>
+  <script defer src="telugu-schemes.js"></script>
   <script defer src="calculators.js"></script>
   <script defer src="app.js"></script>
 </body>
