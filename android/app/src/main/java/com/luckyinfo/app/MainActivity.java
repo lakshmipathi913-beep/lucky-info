@@ -1,16 +1,27 @@
 package com.luckyinfo.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -28,6 +39,10 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -84,6 +99,75 @@ public class MainActivity extends Activity {
         pendingTrackId = "";
     }
 
+    private String sanitizePdfName(String fileName) {
+        String clean = (fileName != null ? fileName : "Luckys_Fin_Info_Quote.pdf")
+            .replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!clean.toLowerCase().endsWith(".pdf")) {
+            clean = clean + ".pdf";
+        }
+        return clean;
+    }
+
+    private File writeCachePdf(String safeName, byte[] pdfBytes) throws Exception {
+        File dir = new File(getCacheDir(), "pdfs");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        File outFile = new File(dir, safeName);
+        FileOutputStream fos = new FileOutputStream(outFile);
+        try {
+            fos.write(pdfBytes);
+            fos.flush();
+        } finally {
+            fos.close();
+        }
+        return outFile;
+    }
+
+    private boolean saveToDownloadsFolder(String safeName, byte[] pdfBytes) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                ContentResolver resolver = getContentResolver();
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    OutputStream os = resolver.openOutputStream(uri);
+                    if (os != null) {
+                        os.write(pdfBytes);
+                        os.flush();
+                        os.close();
+                    }
+                    values.clear();
+                    values.put(MediaStore.Downloads.IS_PENDING, 0);
+                    resolver.update(uri, values, null, null);
+                    return true;
+                }
+            } else {
+                boolean hasPerm = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+                if (hasPerm) {
+                    File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dlDir.exists()) dlDir.mkdirs();
+                    File dst = new File(dlDir, safeName);
+                    FileOutputStream fos = new FileOutputStream(dst);
+                    fos.write(pdfBytes);
+                    fos.flush();
+                    fos.close();
+                    MediaScannerConnection.scanFile(this, new String[]{dst.getAbsolutePath()}, new String[]{"application/pdf"}, null);
+                    return true;
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 101);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     public class PortalBridge {
         @JavascriptInterface
         public void openPortal(String url, String title, String trackId) {
@@ -93,6 +177,86 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isAvailable() {
             return true;
+        }
+    }
+
+    public class PdfBridge {
+        @JavascriptInterface
+        public void savePdf(final String base64Pdf, final String fileName) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] pdfBytes = Base64.decode(base64Pdf, Base64.DEFAULT);
+                        String safeName = sanitizePdfName(fileName);
+                        File cacheFile = writeCachePdf(safeName, pdfBytes);
+                        boolean savedDownloads = saveToDownloadsFolder(safeName, pdfBytes);
+                        Toast.makeText(
+                            MainActivity.this,
+                            savedDownloads ? "Saved PDF to Downloads/" + safeName : "PDF ready: " + safeName,
+                            Toast.LENGTH_LONG
+                        ).show();
+
+                        Uri contentUri = Uri.parse("content://" + PdfContentProvider.AUTHORITY + "/" + Uri.encode(cacheFile.getName()));
+                        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                        viewIntent.setDataAndType(contentUri, "application/pdf");
+                        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NO_HISTORY);
+                        try {
+                            startActivity(Intent.createChooser(viewIntent, "Open Quotation PDF"));
+                        } catch (Exception e) {
+                            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                            shareIntent.setType("application/pdf");
+                            shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(shareIntent, "Share or Save Quotation PDF"));
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Could not generate PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void sharePdf(final String base64Pdf, final String fileName) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] pdfBytes = Base64.decode(base64Pdf, Base64.DEFAULT);
+                        String safeName = sanitizePdfName(fileName);
+                        File cacheFile = writeCachePdf(safeName, pdfBytes);
+                        saveToDownloadsFolder(safeName, pdfBytes);
+                        Uri contentUri = Uri.parse("content://" + PdfContentProvider.AUTHORITY + "/" + Uri.encode(cacheFile.getName()));
+                        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                        shareIntent.setType("application/pdf");
+                        shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Lucky's Fin Info - PLI / RPLI Quotation");
+                        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(shareIntent, "Share Quotation PDF"));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Could not share PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void printPage() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                        if (printManager != null) {
+                            PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("Luckys_Fin_Info_Quote");
+                            printManager.print("Luckys Fin Info Quotation", adapter, new PrintAttributes.Builder().build());
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Print unavailable on this device", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
         }
     }
 
@@ -108,7 +272,7 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setFitsSystemWindows(true);
 
-        // 1. Primary Lucky Info App WebView
+        // 1. Primary Lucky's Fin Info App WebView
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -119,6 +283,7 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
 
         webView.addJavascriptInterface(new PortalBridge(), "AndroidPortal");
+        webView.addJavascriptInterface(new PdfBridge(), "AndroidPdf");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -143,7 +308,7 @@ public class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
-        // 2. Embedded Native Official India Post Portal Overlay (Track Consignment / Locate Post Office / DIGIPIN / Dak Bima)
+        // 2. Embedded Native Official India Post Portal Overlay
         portalOverlay = new LinearLayout(this);
         portalOverlay.setOrientation(LinearLayout.VERTICAL);
         portalOverlay.setBackgroundColor(Color.WHITE);

@@ -708,6 +708,10 @@
           <div class="kpi-box"><span>Total Bonus (₹${res.plan.bonusPer1000}/1k)</span><strong style="color:var(--success);">${fmt(res.totalBonus)}</strong></div>
           <div class="kpi-box"><span>Maturity (SA + Bonus)</span><strong style="color:var(--red-700);">${fmt(res.maturityBasePlusBonus)}</strong></div>
         </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;" class="no-print">
+          <button type="button" id="downloadInsPdfBtn" class="btn-primary" style="flex:1;min-width:160px;">Download PDF Quote</button>
+          <button type="button" id="shareInsPdfBtn" class="btn-outline">Share PDF</button>
+        </div>
       </div>
 
       <div class="card">
@@ -728,6 +732,17 @@
       ${matrixHtml}
       ${survivalHtml}
     `;
+
+    const insPdfOpts = { res, proposerName: 'Illustration Quote', mobileOrPin: '-' };
+    document.getElementById('downloadInsPdfBtn').addEventListener('click', () => {
+      if (window.LuckyPdf) {
+        const fn = window.LuckyPdf.downloadQuotePdf(insPdfOpts);
+        showToast('Downloading ' + fn);
+      }
+    });
+    document.getElementById('shareInsPdfBtn').addEventListener('click', () => {
+      if (window.LuckyPdf) window.LuckyPdf.shareQuotePdf(insPdfOpts);
+    });
   }
 
   // Live Quote
@@ -796,15 +811,33 @@
           <strong>Contact for Proposal:</strong> ${escapeHtml(adv.name)}, ${escapeHtml(adv.designation)}, ${escapeHtml(adv.office)} • Cell: <strong>${escapeHtml(adv.phone)}</strong>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;" class="no-print">
-          <button type="button" id="printQuoteBtn" class="btn-outline">Print / PDF</button>
+          <button type="button" id="downloadQuotePdfBtn" class="btn-primary" style="flex:1;min-width:170px;">Download Quote PDF</button>
+          <button type="button" id="shareQuotePdfBtn" class="btn-outline">Share PDF</button>
+          <button type="button" id="printQuoteBtn" class="btn-outline">Print</button>
           <a href="tel:${escapeHtml(adv.phone)}" class="btn-gold">Call ${escapeHtml(adv.phone)}</a>
-          <a href="${escapeHtml(adv.portalUrl)}" target="_blank" rel="noopener" class="btn-outline">Official Portal ↗</a>
+          <a href="${escapeHtml(adv.portalUrl)}" data-portal-url="${escapeHtml(adv.portalUrl)}" data-portal-title="India Post • Dak Bima Portal" target="_blank" rel="noopener" class="btn-outline">Official Portal ↗</a>
         </div>
       </div>
       ${matrixHtml}
     `;
 
-    document.getElementById('printQuoteBtn').addEventListener('click', () => window.print());
+    const quotePdfOpts = { res, proposerName: name, mobileOrPin, quoteRef, dateStr };
+    document.getElementById('downloadQuotePdfBtn').addEventListener('click', () => {
+      if (window.LuckyPdf) {
+        const fn = window.LuckyPdf.downloadQuotePdf(quotePdfOpts);
+        showToast('Downloading ' + fn);
+      }
+    });
+    document.getElementById('shareQuotePdfBtn').addEventListener('click', () => {
+      if (window.LuckyPdf) window.LuckyPdf.shareQuotePdf(quotePdfOpts);
+    });
+    document.getElementById('printQuoteBtn').addEventListener('click', () => {
+      if (window.AndroidPdf && typeof window.AndroidPdf.printPage === 'function') {
+        window.AndroidPdf.printPage();
+      } else {
+        window.print();
+      }
+    });
   }
 
   // Compare LIC & Private

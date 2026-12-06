@@ -479,6 +479,7 @@ window.LuckyCalculators = (function () {
       term,
       payingTerm,
       sumAssured,
+      freqKey: freq,
       freqLabel: freqLabels[freq] || 'Yearly',
       tableRateLabel: lookup.tableRateLabel,
       isExactTable: lookup.isExactTable,
