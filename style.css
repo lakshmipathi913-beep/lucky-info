@@ -1061,6 +1061,148 @@ table.data-table tr.highlight-row { background: var(--red-50); }
 }
 .toast.show { opacity: 1; }
 
+/* Real-Time Pincode & Post Office Directory + Embedded Portal */
+.mode-switch-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-muted);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.mode-switch-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 8px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.mode-switch-btn.active {
+  background: var(--bg-card);
+  color: var(--red-700);
+  box-shadow: var(--shadow-sm);
+}
+
+.portal-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.portal-launch-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.portal-launch-btn:hover {
+  border-color: var(--red-700);
+  transform: translateY(-1px);
+}
+
+.portal-launch-btn small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.dir-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 8px 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.po-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--red-700);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin-bottom: 9px;
+  box-shadow: var(--shadow-sm);
+}
+
+.po-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.po-card-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.po-card-pin {
+  background: var(--red-blush);
+  color: var(--red-700);
+  border: 1px solid var(--red-100);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.po-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.po-meta-grid span strong {
+  color: var(--text-primary);
+}
+
+.po-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.live-pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  margin-right: 4px;
+}
+
 @media print {
   .desktop-toolbar, .app-header, .bottom-nav, .chat-fab, #quoteFormCard, .no-print { display: none !important; }
   .app-shell { border: none; box-shadow: none; height: auto; max-width: 100%; }

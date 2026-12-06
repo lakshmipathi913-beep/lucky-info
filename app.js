@@ -4,13 +4,47 @@
   const STORAGE_KEYS = {
     theme: 'lucky_info_theme',
     lang: 'lucky_info_lang',
-    recentTrack: 'lucky_info_recent_track'
+    recentTrack: 'lucky_info_recent_track',
+    pincodeCache: 'lucky_info_pincode_cache'
   };
 
   let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
   let currentLang = localStorage.getItem(STORAGE_KEYS.lang) || 'en';
   let promoIdx = 0;
   let activeTeluguCat = 'ALL';
+  let activePincodeOffices = [];
+  let activePincodeSource = 'live';
+  let activePincodeQuery = '';
+  let activeBranchFilter = 'ALL';
+
+  function copyText(text) {
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch {
+      // Clipboard fallback ignored
+    }
+  }
+
+  function openIndiaPostPortal(url, title, trackId) {
+    if (trackId) copyText(trackId);
+    if (window.AndroidPortal && typeof window.AndroidPortal.openPortal === 'function') {
+      window.AndroidPortal.openPortal(url, title || 'India Post Official Portal', trackId || '');
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
+  }
 
   function escapeHtml(str) {
     return String(str || '')
@@ -121,34 +155,24 @@
     });
   }
 
-  // Track N Trace
-  function generateFallbackArticle(rawId) {
+  // Track N Trace (Original India Post Live + S10 Decoder)
+  function decodeConsignmentNumber(rawId) {
     const id = rawId.trim().toUpperCase();
     const prefix = id.slice(0, 2);
-    let type = 'Inland Speed Post';
-    if (prefix === 'RK' || prefix === 'RL') type = 'Registered Letter';
-    else if (prefix === 'CP') type = 'Business Parcel';
-    else if (prefix === 'EM') type = 'Electronic Money Order (e-MO)';
+    const suffix = id.slice(-2);
+    let type = 'India Post Trackable Article';
+    if (['EE', 'EA', 'EB', 'EC', 'ED', 'EM', 'EW'].includes(prefix)) type = 'Speed Post (EMS)';
+    else if (['RK', 'RL', 'RR', 'RM'].includes(prefix)) type = 'Registered Letter / Article';
+    else if (['CP', 'CB', 'CX', 'CA'].includes(prefix)) type = 'Registered / Express Parcel';
+    else if (/^\d{10,18}$/.test(id)) type = 'e-MO (Electronic Money Order)';
 
-    return {
-      id,
-      type,
-      status: 'In Transit',
-      statusClass: 'status-transit',
-      origin: 'Vijayawada NSH (520001)',
-      destination: 'Lankalakoderu SO (534247)',
-      bookedOn: '05 Dec 2026, 10:15',
-      tariff: '₹59.00',
-      weight: '120 g',
-      deliveredTo: 'Expected Delivery: 07 Dec 2026',
-      isSimulated: true,
-      events: [
-        { date: '06 Dec 2026, 07:30', office: 'Bhimavaram NSH', event: 'Item Received at Destination Hub' },
-        { date: '05 Dec 2026, 21:10', office: 'Vijayawada TMO', event: 'Item Dispatched' },
-        { date: '05 Dec 2026, 14:40', office: 'Vijayawada NSH', event: 'Item Bagged' },
-        { date: '05 Dec 2026, 10:15', office: 'Vijayawada HO', event: 'Item Booked' }
-      ]
-    };
+    const isS10 = /^[A-Z]{2}\d{9}[A-Z]{2}$/.test(id);
+    const isEmo = /^\d{10,18}$/.test(id);
+    const formatNote = isS10
+      ? (suffix === 'IN' ? 'Valid 13-char India Post UPU S10 ID' : `Valid 13-char International UPU S10 (${suffix})`)
+      : (isEmo ? 'Valid Numeric e-MO PNR Format' : 'Custom / Non-standard Format (Verify on India Post Portal)');
+
+    return { id, type, suffix, isValidFormat: isS10 || isEmo, formatNote };
   }
 
   function renderRecentTracked() {
@@ -156,14 +180,18 @@
     const el = document.getElementById('recentTrackedList');
     el.innerHTML = ids
       .map((id) => {
-        const a = window.LUCKY_DATA.mockArticles[id] || generateFallbackArticle(id);
+        const mock = window.LUCKY_DATA.mockArticles[id];
+        const decoded = decodeConsignmentNumber(id);
+        const subtitle = mock ? `${mock.type} • ${mock.destination}` : `${decoded.type} • Tap to Track Live`;
+        const pillText = mock ? 'Sample' : 'Track Live';
+        const pillCls = mock ? mock.statusClass : 'status-transit';
         return `
-        <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;margin-bottom:8px;" data-quick-open="${escapeHtml(a.id)}">
+        <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;margin-bottom:8px;" data-quick-open="${escapeHtml(decoded.id)}">
           <div>
-            <div style="font-size:13px;font-weight:800;">${escapeHtml(a.id)}</div>
-            <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(a.type)} • ${escapeHtml(a.destination)}</div>
+            <div style="font-size:13px;font-weight:800;">${escapeHtml(decoded.id)}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(subtitle)}</div>
           </div>
-          <span class="status-pill ${escapeHtml(a.statusClass)}">${escapeHtml(a.status)}</span>
+          <span class="status-pill ${escapeHtml(pillCls)}">${escapeHtml(pillText)}</span>
         </div>`;
       })
       .join('');
@@ -171,56 +199,281 @@
     el.querySelectorAll('[data-quick-open]').forEach((card) => {
       card.addEventListener('click', () => {
         showScreen('track');
-        trackArticle(card.dataset.quickOpen);
+        trackArticle(card.dataset.quickOpen, false);
       });
     });
   }
 
-  function trackArticle(rawId) {
-    const id = (rawId || '').trim().toUpperCase();
+  function trackArticle(rawId, launchPortal) {
+    const id = (rawId || '').trim().toUpperCase().replace(/\s+/g, '');
     if (!id || id.length < 6) {
-      showToast('Enter a valid Article No. (e.g. EE123456789IN)');
+      showToast('Enter a valid Consignment No. (e.g. EE123456789IN)');
       return;
     }
     document.getElementById('trackInput').value = id;
-    const article = window.LUCKY_DATA.mockArticles[id] || generateFallbackArticle(id);
+    const decoded = decodeConsignmentNumber(id);
+    const sample = window.LUCKY_DATA.mockArticles[id];
 
     const list = getStored(STORAGE_KEYS.recentTrack, ['EE123456789IN', 'RK987654321IN']);
-    setStored(STORAGE_KEYS.recentTrack, [article.id, ...list.filter((x) => x !== article.id)].slice(0, 5));
+    setStored(STORAGE_KEYS.recentTrack, [id, ...list.filter((x) => x !== id)].slice(0, 6));
     renderRecentTracked();
 
-    const eventsHtml = article.events
-      .map(
-        (ev, idx) => `
-      <div class="timeline-item ${idx === 0 ? 'latest' : ''}">
-        <span class="timeline-dot"></span>
-        <div class="timeline-event">${escapeHtml(ev.event)}</div>
-        <div class="timeline-meta">${escapeHtml(ev.office)} • ${escapeHtml(ev.date)}</div>
-      </div>`
-      )
-      .join('');
+    const trackUrl = decoded.type.indexOf('e-MO') >= 0
+      ? 'https://www.indiapost.gov.in/track-result/moneyorder'
+      : 'https://www.indiapost.gov.in/';
+
+    let extraHtml = '';
+    if (sample) {
+      const eventsHtml = sample.events
+        .map(
+          (ev, idx) => `
+        <div class="timeline-item ${idx === 0 ? 'latest' : ''}">
+          <span class="timeline-dot"></span>
+          <div class="timeline-event">${escapeHtml(ev.event)}</div>
+          <div class="timeline-meta">${escapeHtml(ev.office)} • ${escapeHtml(ev.date)}</div>
+        </div>`
+        )
+        .join('');
+      extraHtml = `
+        <div class="kv-list" style="margin-top:8px;">
+          <div class="kv-row"><span>Origin (Sample)</span><strong>${escapeHtml(sample.origin)}</strong></div>
+          <div class="kv-row"><span>Destination (Sample)</span><strong>${escapeHtml(sample.destination)}</strong></div>
+          <div class="kv-row"><span>Booked On (Sample)</span><strong>${escapeHtml(sample.bookedOn)}</strong></div>
+          <div class="kv-row"><span>ePOD / Delivery</span><strong>${escapeHtml(sample.deliveredTo)}</strong></div>
+        </div>
+        <div class="section-header" style="margin-bottom:4px;"><span class="section-title" style="font-size:12px;">Sample Format Timeline (Not Live Data)</span></div>
+        <div class="timeline">${eventsHtml}</div>`;
+    }
 
     document.getElementById('trackResultContainer').innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>${escapeHtml(article.id)}</span>
-          <span class="status-pill ${escapeHtml(article.statusClass)}">${escapeHtml(article.status)}</span>
+          <span>${escapeHtml(id)}</span>
+          <span class="badge ${sample ? 'badge-gold' : 'badge-green'}">${sample ? 'Sample Format Demo' : 'Ready for Live Track'}</span>
         </div>
         <div class="kv-list">
-          <div class="kv-row"><span>Service Type</span><strong>${escapeHtml(article.type)}</strong></div>
-          <div class="kv-row"><span>Origin</span><strong>${escapeHtml(article.origin)}</strong></div>
-          <div class="kv-row"><span>Destination</span><strong>${escapeHtml(article.destination)}</strong></div>
-          <div class="kv-row"><span>Booked On</span><strong>${escapeHtml(article.bookedOn)}</strong></div>
-          <div class="kv-row"><span>Weight / Tariff</span><strong>${escapeHtml(article.weight)} • ${escapeHtml(article.tariff)}</strong></div>
-          <div class="kv-row"><span>ePOD / Delivery</span><strong>${escapeHtml(article.deliveredTo)}</strong></div>
+          <div class="kv-row"><span>Detected Service</span><strong>${escapeHtml(decoded.type)}</strong></div>
+          <div class="kv-row"><span>Barcode Validation</span><strong>${escapeHtml(decoded.formatNote)}</strong></div>
+          <div class="kv-row"><span>India Post Helpline</span><strong>1800-266-6868 (Toll-Free)</strong></div>
         </div>
-        <div style="margin-top:8px;">
-          <a href="https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx" target="_blank" rel="noopener" class="btn-outline" style="width:100%;justify-content:center;">Check Live on Official India Post Portal ↗</a>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button type="button" id="launchLiveTrackBtn" class="btn-primary" style="flex:1;min-width:190px;">Track Live on Official India Post ↗</button>
+          <button type="button" id="copyTrackIdBtn" class="btn-outline">Copy No.</button>
         </div>
-        <div class="section-header" style="margin-bottom:4px;"><span class="section-title" style="font-size:12.5px;">Transit History (Demo)</span></div>
-        <div class="timeline">${eventsHtml}</div>
+        ${extraHtml}
       </div>
     `;
+
+    document.getElementById('launchLiveTrackBtn').addEventListener('click', () => {
+      openIndiaPostPortal(trackUrl, `India Post • Track ${id}`, id);
+    });
+    document.getElementById('copyTrackIdBtn').addEventListener('click', () => {
+      copyText(id);
+      showToast(`Copied ${id}`);
+    });
+
+    if (launchPortal) {
+      copyText(id);
+      showToast(`Copied ${id} — opening official India Post Tracker`);
+      openIndiaPostPortal(trackUrl, `India Post • Track ${id}`, id);
+    }
+  }
+
+  // Real-Time Pincode & Post Office Directory
+  const OFFLINE_PINCODE_SEED = {
+    '534250': [
+      { Name: 'Lankalakoderu', BranchType: 'Sub Post Office', DeliveryStatus: 'Delivery', Circle: 'Andhra Pradesh', District: 'West Godavari', Division: 'Bhimavaram', Region: 'Vijayawada', Block: 'NA', State: 'Andhra Pradesh', Country: 'India', Pincode: '534250' },
+      { Name: 'Aratlakatta', BranchType: 'Branch Post Office', DeliveryStatus: 'Delivery', Circle: 'Andhra Pradesh', District: 'West Godavari', Division: 'Bhimavaram', Region: 'Vijayawada', Block: 'NA', State: 'Andhra Pradesh', Country: 'India', Pincode: '534250' }
+    ]
+  };
+
+  function getPincodeCache() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.pincodeCache);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function savePincodeCache(key, offices) {
+    try {
+      const cache = getPincodeCache();
+      cache[key] = { ts: Date.now(), offices: offices.slice(0, 80) };
+      const keys = Object.keys(cache);
+      if (keys.length > 15) {
+        delete cache[keys[0]];
+      }
+      localStorage.setItem(STORAGE_KEYS.pincodeCache, JSON.stringify(cache));
+    } catch {
+      // Ignore storage limit
+    }
+  }
+
+  function renderPincodeResults() {
+    const statusEl = document.getElementById('pincodeDirectoryStatus');
+    const resultsEl = document.getElementById('pincodeDirectoryResults');
+    const filterWrap = document.getElementById('pincodeFilterWrap');
+    const refineText = (document.getElementById('pincodeRefineInput').value || '').trim().toLowerCase();
+
+    if (!activePincodeOffices || activePincodeOffices.length === 0) {
+      filterWrap.style.display = 'none';
+      resultsEl.innerHTML = '';
+      return;
+    }
+
+    filterWrap.style.display = 'block';
+    const filtered = activePincodeOffices.filter((po) => {
+      if (activeBranchFilter === 'Delivery' && String(po.DeliveryStatus || '').toLowerCase() !== 'delivery') return false;
+      if (activeBranchFilter === 'HOSO' && String(po.BranchType || '').toLowerCase().indexOf('branch') >= 0) return false;
+      if (activeBranchFilter === 'BO' && String(po.BranchType || '').toLowerCase().indexOf('branch') < 0) return false;
+      if (refineText) {
+        const hay = `${po.Name} ${po.Pincode} ${po.BranchType} ${po.Division} ${po.District} ${po.Region} ${po.Circle} ${po.State} ${po.Block}`.toLowerCase();
+        if (hay.indexOf(refineText) < 0) return false;
+      }
+      return true;
+    });
+
+    const sourceBadge = activePincodeSource === 'live'
+      ? '<span class="badge badge-green"><span class="live-pulse"></span>Live India Post API</span>'
+      : '<span class="badge badge-gold">Cached / Offline Fallback</span>';
+
+    statusEl.innerHTML = `
+      <div class="dir-summary-bar">
+        <span>Showing ${filtered.length} of ${activePincodeOffices.length} Post Offices for "${escapeHtml(activePincodeQuery)}"</span>
+        ${sourceBadge}
+      </div>`;
+
+    if (filtered.length === 0) {
+      resultsEl.innerHTML = '<div class="card"><p style="font-size:12.5px;color:var(--text-muted);">No post offices match the current filter.</p></div>';
+      return;
+    }
+
+    resultsEl.innerHTML = filtered
+      .map((po, idx) => {
+        const isDel = String(po.DeliveryStatus || '').toLowerCase() === 'delivery';
+        const delBadge = `<span class="badge ${isDel ? 'badge-green' : 'badge-red'}">${escapeHtml(po.DeliveryStatus || 'N/A')}</span>`;
+        const blockVal = po.Block && po.Block !== 'NA' ? po.Block : '—';
+        return `
+        <div class="po-card">
+          <div class="po-card-head">
+            <div>
+              <div class="po-card-title">${escapeHtml(po.Name)}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${escapeHtml(po.BranchType || 'Post Office')} • ${delBadge}</div>
+            </div>
+            <span class="po-card-pin">PIN ${escapeHtml(po.Pincode)}</span>
+          </div>
+          <div class="po-meta-grid">
+            <span>Division: <strong>${escapeHtml(po.Division || '—')}</strong></span>
+            <span>Region: <strong>${escapeHtml(po.Region || '—')}</strong></span>
+            <span>Circle: <strong>${escapeHtml(po.Circle || '—')}</strong></span>
+            <span>District: <strong>${escapeHtml(po.District || '—')}</strong></span>
+            <span>State: <strong>${escapeHtml(po.State || '—')}</strong></span>
+            <span>Block / Taluk: <strong>${escapeHtml(blockVal)}</strong></span>
+          </div>
+          <div class="po-card-actions">
+            <button type="button" class="btn-outline" style="padding:5px 10px;font-size:11px;" data-copy-po="${idx}">Copy Details</button>
+            <button type="button" class="btn-red-sm" style="padding:5px 10px;font-size:11px;" data-locate-po="${idx}">Locate on India Post ↗</button>
+          </div>
+        </div>`;
+      })
+      .join('');
+
+    resultsEl.querySelectorAll('[data-copy-po]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const po = filtered[Number(btn.dataset.copyPo)];
+        if (!po) return;
+        const txt = `${po.Name} (${po.BranchType}), PIN: ${po.Pincode}, Division: ${po.Division}, Region: ${po.Region}, Circle: ${po.Circle}, District: ${po.District}, State: ${po.State} [${po.DeliveryStatus}]`;
+        copyText(txt);
+        showToast(`Copied ${po.Name} (${po.Pincode})`);
+      });
+    });
+
+    resultsEl.querySelectorAll('[data-locate-po]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const po = filtered[Number(btn.dataset.locatePo)];
+        if (!po) return;
+        openIndiaPostPortal('https://www.indiapost.gov.in/locate-postoffice', `India Post • ${po.Name} (${po.Pincode})`, po.Pincode);
+      });
+    });
+  }
+
+  async function searchPincodeDirectory(rawQuery, opts) {
+    const q = (rawQuery || '').trim();
+    const silent = opts && opts.silent;
+    if (!q || q.length < 3) {
+      if (!silent) showToast('Enter a 6-digit PIN code or at least 3 letters of a Post Office name');
+      return;
+    }
+    document.getElementById('pincodeQueryInput').value = q;
+    document.getElementById('pincodeRefineInput').value = '';
+    activeBranchFilter = 'ALL';
+    document.querySelectorAll('#pincodeBranchChips .chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.branchFilter === 'ALL');
+    });
+
+    const isPin = /^\d{6}$/.test(q);
+    const cacheKey = q.toLowerCase();
+    const statusEl = document.getElementById('pincodeDirectoryStatus');
+    const resultsEl = document.getElementById('pincodeDirectoryResults');
+
+    statusEl.innerHTML = `
+      <div class="dir-summary-bar">
+        <span>Querying real-time India Post directory for "${escapeHtml(q)}"...</span>
+        <span class="badge badge-blue">Fetching...</span>
+      </div>`;
+
+    const endpoint = isPin
+      ? `https://api.postalpincode.in/pincode/${q}`
+      : `https://api.postalpincode.in/postoffice/${encodeURIComponent(q)}`;
+
+    try {
+      const resp = await fetch(endpoint, { method: 'GET' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const payload = await resp.json();
+      const first = Array.isArray(payload) ? payload[0] : null;
+      if (first && first.Status === 'Success' && Array.isArray(first.PostOffice) && first.PostOffice.length > 0) {
+        activePincodeQuery = q;
+        activePincodeOffices = first.PostOffice;
+        activePincodeSource = 'live';
+        savePincodeCache(cacheKey, first.PostOffice);
+        renderPincodeResults();
+        return;
+      }
+      activePincodeQuery = q;
+      activePincodeOffices = [];
+      document.getElementById('pincodeFilterWrap').style.display = 'none';
+      statusEl.innerHTML = `<div class="dir-summary-bar"><span>No matching Post Office found for "${escapeHtml(q)}"</span><span class="badge badge-red">Not Found</span></div>`;
+      resultsEl.innerHTML = `
+        <div class="card">
+          <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">Try entering a 6-digit PIN code (e.g. 534250) or exact Post Office / village name, or search directly on the official portal.</p>
+          <button type="button" class="btn-primary" id="fallbackLocatePoBtn">Search on Official India Post Locate PO ↗</button>
+        </div>`;
+      document.getElementById('fallbackLocatePoBtn').addEventListener('click', () => {
+        openIndiaPostPortal('https://www.indiapost.gov.in/locate-postoffice', 'India Post • Locate Post Office', q);
+      });
+    } catch {
+      const cache = getPincodeCache();
+      const cached = (cache[cacheKey] && cache[cacheKey].offices) || OFFLINE_PINCODE_SEED[q] || null;
+      if (cached && cached.length > 0) {
+        activePincodeQuery = q;
+        activePincodeOffices = cached;
+        activePincodeSource = 'offline';
+        renderPincodeResults();
+      } else {
+        activePincodeOffices = [];
+        document.getElementById('pincodeFilterWrap').style.display = 'none';
+        statusEl.innerHTML = `<div class="dir-summary-bar"><span>Unable to reach live directory (check internet connection)</span><span class="badge badge-red">Offline</span></div>`;
+        resultsEl.innerHTML = `
+          <div class="card">
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">Real-time lookup requires an active mobile/Wi-Fi connection. Tap below to open the official India Post portal.</p>
+            <button type="button" class="btn-primary" id="offlineLocatePoBtn">Open Official India Post Locate PO ↗</button>
+          </div>`;
+        document.getElementById('offlineLocatePoBtn').addEventListener('click', () => {
+          openIndiaPostPortal('https://www.indiapost.gov.in/locate-postoffice', 'India Post • Locate Post Office', q);
+        });
+      }
+    }
   }
 
   // POSB Saving Schemes
@@ -736,7 +989,8 @@
     applyLanguage(currentLang);
     renderPromoSlide(0);
     renderRecentTracked();
-    trackArticle('EE123456789IN');
+    trackArticle('EE123456789IN', false);
+    searchPincodeDirectory('534250', { silent: true });
     renderAllPosbRatesTable();
     syncPosbDefaults(true);
     renderPOSBResult();
@@ -792,10 +1046,37 @@
 
     document.getElementById('trackForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      trackArticle(document.getElementById('trackInput').value);
+      trackArticle(document.getElementById('trackInput').value, true);
     });
     document.querySelectorAll('[data-sample-track]').forEach((btn) => {
-      btn.addEventListener('click', () => trackArticle(btn.dataset.sampleTrack));
+      btn.addEventListener('click', () => trackArticle(btn.dataset.sampleTrack, false));
+    });
+
+    document.getElementById('pincodeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      searchPincodeDirectory(document.getElementById('pincodeQueryInput').value, { silent: false });
+    });
+    document.querySelectorAll('[data-pin-quick]').forEach((btn) => {
+      btn.addEventListener('click', () => searchPincodeDirectory(btn.dataset.pinQuick, { silent: false }));
+    });
+    document.getElementById('pincodeRefineInput').addEventListener('input', renderPincodeResults);
+    document.querySelectorAll('#pincodeBranchChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeBranchFilter = chip.dataset.branchFilter;
+        document.querySelectorAll('#pincodeBranchChips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+        renderPincodeResults();
+      });
+    });
+
+    document.querySelectorAll('[data-portal-url]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (window.AndroidPortal && typeof window.AndroidPortal.openPortal === 'function') {
+          e.preventDefault();
+          openIndiaPostPortal(el.dataset.portalUrl, el.dataset.portalTitle || 'India Post Official Portal', '');
+        } else if (el.tagName !== 'A') {
+          openIndiaPostPortal(el.dataset.portalUrl, el.dataset.portalTitle || 'India Post Official Portal', '');
+        }
+      });
     });
 
     document.getElementById('posbScheme').addEventListener('change', () => { syncPosbDefaults(true); renderPOSBResult(); });

@@ -100,15 +100,15 @@
             <div class="blush-icon">📦</div>
             <div>
               <strong>Track N Trace</strong>
-              <span>Consignment &amp; e-MO</span>
+              <span>Official India Post Live</span>
             </div>
           </button>
 
-          <button type="button" class="primary-action-card" data-nav="telugu">
-            <div class="blush-icon">తె</div>
+          <button type="button" class="primary-action-card" data-nav="pincode">
+            <div class="blush-icon">📍</div>
             <div>
-              <strong>తెలుగు పథకాలు</strong>
-              <span>All India Post Schemes</span>
+              <strong>Pincode &amp; PO</strong>
+              <span>Real-Time Directory</span>
             </div>
           </button>
         </div>
@@ -157,30 +157,126 @@
         </div>
       </section>
 
-      <!-- 2. TRACK N TRACE -->
+      <!-- 2. TRACK N TRACE (Original India Post Live + Format Decoder) -->
       <section id="screen-track" class="screen">
+        <div class="mode-switch-bar">
+          <button type="button" class="mode-switch-btn active" data-nav="track">📦 Track Consignment</button>
+          <button type="button" class="mode-switch-btn" data-nav="pincode">📍 Pincode &amp; PO Directory</button>
+        </div>
+
         <div class="card">
           <div class="card-title">
-            <span>Track N Trace (Consignment / e-MO)</span>
-            <span class="badge badge-blue">Speed Post • Reg • Parcel</span>
+            <span>Track N Trace — Original India Post</span>
+            <span class="badge badge-green"><span class="live-pulse"></span>Live Portal</span>
           </div>
           <form id="trackForm">
             <div class="form-group">
-              <label class="form-label" for="trackInput">Consignment / Article Number (13 characters)</label>
+              <label class="form-label" for="trackInput">Consignment / Article / e-MO Number (13 chars)</label>
               <div style="display: flex; gap: 8px;">
                 <input id="trackInput" class="form-control" type="text" placeholder="e.g. EE123456789IN" style="text-transform: uppercase;" />
-                <button class="btn-primary" type="submit" style="width: auto; padding: 0 18px;">Track</button>
+                <button class="btn-primary" type="submit" style="width: auto; padding: 0 16px;">Track Live</button>
+              </div>
+            </div>
+          </form>
+          <p class="help-hint" style="margin-bottom: 8px;">Enter your real Consignment No. &amp; tap <strong>Track Live</strong> to copy &amp; open the genuine India Post Tracker embedded inside the app (with India Post's live captcha &amp; real-time events).</p>
+          <div class="chip-row">
+            <button type="button" class="chip" data-sample-track="EE123456789IN">Sample: EE123456789IN</button>
+            <button type="button" class="chip" data-sample-track="RK987654321IN">Sample: RK987654321IN</button>
+            <button type="button" class="chip" data-sample-track="CP456123789IN">Sample: CP456123789IN</button>
+            <button type="button" class="chip" data-sample-track="EM112233445IN">Sample: EM112233445IN</button>
+          </div>
+        </div>
+
+        <div id="trackResultContainer"></div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Official India Post Tracking Facilities</span>
+            <span class="badge badge-blue">indiapost.gov.in</span>
+          </div>
+          <div class="portal-quick-grid">
+            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/" data-portal-title="India Post • Track Consignment">
+              <span>📦</span>
+              <div>Track Consignment<small>Speed Post / Reg / Parcel</small></div>
+            </button>
+            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/track-result/moneyorder" data-portal-title="India Post • Track e-MO">
+              <span>💸</span>
+              <div>Track Money Order<small>e-MO PNR Status</small></div>
+            </button>
+            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/track-result/complaints" data-portal-title="India Post • Track Complaint">
+              <span>📝</span>
+              <div>Track Complaint<small>Grievance Status</small></div>
+            </button>
+            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/locate-postoffice" data-portal-title="India Post • Locate Post Office">
+              <span>📍</span>
+              <div>Locate Post Office<small>Official India Post</small></div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2B. REAL-TIME PINCODE & POST OFFICE DIRECTORY -->
+      <section id="screen-pincode" class="screen">
+        <div class="mode-switch-bar">
+          <button type="button" class="mode-switch-btn" data-nav="track">📦 Track Consignment</button>
+          <button type="button" class="mode-switch-btn active" data-nav="pincode">📍 Pincode &amp; PO Directory</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Real-Time Pincode &amp; PO Directory</span>
+            <span class="badge badge-green"><span class="live-pulse"></span>Live Directory</span>
+          </div>
+          <form id="pincodeForm">
+            <div class="form-group">
+              <label class="form-label" for="pincodeQueryInput">Search by 6-Digit PIN Code or Post Office Name</label>
+              <div style="display: flex; gap: 8px;">
+                <input id="pincodeQueryInput" class="form-control" type="text" value="534250" placeholder="e.g. 534250 or Lankalakoderu or Bhimavaram" />
+                <button class="btn-primary" type="submit" style="width: auto; padding: 0 16px;">Search</button>
               </div>
             </div>
           </form>
           <div class="chip-row">
-            <button type="button" class="chip" data-sample-track="EE123456789IN">EE123456789IN</button>
-            <button type="button" class="chip" data-sample-track="RK987654321IN">RK987654321IN</button>
-            <button type="button" class="chip" data-sample-track="CP456123789IN">CP456123789IN</button>
-            <button type="button" class="chip" data-sample-track="EM112233445IN">EM112233445IN</button>
+            <button type="button" class="chip" data-pin-quick="534250">534250 Lankalakoderu</button>
+            <button type="button" class="chip" data-pin-quick="534201">534201 Bhimavaram</button>
+            <button type="button" class="chip" data-pin-quick="534260">534260 Palakol</button>
+            <button type="button" class="chip" data-pin-quick="520001">520001 Vijayawada</button>
+            <button type="button" class="chip" data-pin-quick="500001">500001 Hyderabad</button>
+            <button type="button" class="chip" data-pin-quick="110001">110001 New Delhi</button>
+          </div>
+
+          <div id="pincodeFilterWrap" style="margin-top: 10px; display: none;">
+            <div class="form-group" style="margin-bottom: 6px;">
+              <input id="pincodeRefineInput" class="form-control" type="text" placeholder="Filter results by office, division, district, or PIN..." />
+            </div>
+            <div class="chip-row" id="pincodeBranchChips">
+              <button type="button" class="chip active" data-branch-filter="ALL">All</button>
+              <button type="button" class="chip" data-branch-filter="Delivery">Delivery Only</button>
+              <button type="button" class="chip" data-branch-filter="HOSO">HO / SO</button>
+              <button type="button" class="chip" data-branch-filter="BO">BO</button>
+            </div>
           </div>
         </div>
-        <div id="trackResultContainer"></div>
+
+        <div id="pincodeDirectoryStatus"></div>
+        <div id="pincodeDirectoryResults"></div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Official India Post Locate Tools</span>
+            <span class="badge badge-blue">indiapost.gov.in</span>
+          </div>
+          <div class="portal-quick-grid">
+            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/locate-postoffice" data-portal-title="India Post • Locate Post Office">
+              <span>🏛️</span>
+              <div>Locate Post Office<small>Official India Post Directory</small></div>
+            </button>
+            <button type="button" class="portal-launch-btn" data-portal-url="https://www.indiapost.gov.in/digipin" data-portal-title="India Post • DIGIPIN Finder">
+              <span>🗺️</span>
+              <div>DIGIPIN Finder<small>Digital Postal Index Grid</small></div>
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- 3. SERVICES TAB (Dak Sewa Floating Pill Grid) -->
@@ -194,6 +290,7 @@
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="quote"><div class="blush-icon">🧾</div><span class="tile-label">Live Quote Generator</span></button>
             <button type="button" class="tile-card" data-nav="calculators" data-calctab="compare"><div class="blush-icon">⚖️</div><span class="tile-label">Compare LIC &amp; Private</span></button>
             <button type="button" class="tile-card" data-nav="track"><div class="blush-icon">📦</div><span class="tile-label">Track N Trace</span></button>
+            <button type="button" class="tile-card" data-nav="pincode"><div class="blush-icon">📍</div><span class="tile-label">Pincode &amp; PO</span></button>
             <button type="button" class="tile-card" data-nav="telugu"><div class="blush-icon">తె</div><span class="tile-label">తెలుగు పథకాలు</span></button>
             <button type="button" class="tile-card" data-nav="charter"><div class="blush-icon">📜</div><span class="tile-label">Citizen Charter</span></button>
             <button type="button" class="tile-card" id="svcBonusBtn"><div class="blush-icon">📊</div><span class="tile-label">PDF Bonus &amp; Rules</span></button>
@@ -203,21 +300,29 @@
         <div class="pill-section">
           <span class="pill-header">Official Weblinks</span>
           <div class="weblinks-row">
-            <a class="weblink-item" href="https://ims.indiapost.gov.in/plicustomerportal/home" target="_blank" rel="noopener">
-              <div class="weblink-circle">🛡️</div>
-              <span>Dak Bima Portal</span>
+            <a class="weblink-item" href="https://www.indiapost.gov.in/" data-portal-url="https://www.indiapost.gov.in/" data-portal-title="India Post • Track Consignment" target="_blank" rel="noopener">
+              <div class="weblink-circle">📦</div>
+              <span>Track Live</span>
             </a>
-            <a class="weblink-item" href="https://www.indiapost.gov.in" target="_blank" rel="noopener">
+            <a class="weblink-item" href="https://www.indiapost.gov.in/locate-postoffice" data-portal-url="https://www.indiapost.gov.in/locate-postoffice" data-portal-title="India Post • Locate Post Office" target="_blank" rel="noopener">
+              <div class="weblink-circle">📍</div>
+              <span>Locate PO</span>
+            </a>
+            <a class="weblink-item" href="https://www.indiapost.gov.in/digipin" data-portal-url="https://www.indiapost.gov.in/digipin" data-portal-title="India Post • DIGIPIN Finder" target="_blank" rel="noopener">
+              <div class="weblink-circle">🗺️</div>
+              <span>DIGIPIN</span>
+            </a>
+            <a class="weblink-item" href="https://ims.indiapost.gov.in/plicustomerportal/home" data-portal-url="https://ims.indiapost.gov.in/plicustomerportal/home" data-portal-title="India Post • Dak Bima Portal" target="_blank" rel="noopener">
+              <div class="weblink-circle">🛡️</div>
+              <span>Dak Bima</span>
+            </a>
+            <a class="weblink-item" href="https://www.indiapost.gov.in" data-portal-url="https://www.indiapost.gov.in" data-portal-title="India Post Official Portal" target="_blank" rel="noopener">
               <div class="weblink-circle">🌐</div>
               <span>India Post</span>
             </a>
-            <a class="weblink-item" href="https://www.ippbonline.com" target="_blank" rel="noopener">
+            <a class="weblink-item" href="https://www.ippbonline.com" data-portal-url="https://www.ippbonline.com" data-portal-title="India Post Payments Bank" target="_blank" rel="noopener">
               <div class="weblink-circle">🏦</div>
               <span>IPPB</span>
-            </a>
-            <a class="weblink-item" href="https://pgportal.gov.in" target="_blank" rel="noopener">
-              <div class="weblink-circle">📝</div>
-              <span>PG Portal</span>
             </a>
           </div>
         </div>
