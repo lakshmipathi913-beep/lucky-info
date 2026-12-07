@@ -992,7 +992,7 @@
       ${matrixHtml}
     `;
 
-    const quotePdfOpts = { res, proposerName: name, mobileOrPin, quoteRef, dateStr };
+    const quotePdfOpts = { res, proposerName: name, mobileOrPin, quoteRef, dateStr: todayStr };
     document.getElementById('downloadQuotePdfBtn').addEventListener('click', () => {
       if (window.LuckyPdf) {
         const fn = window.LuckyPdf.downloadQuotePdf(quotePdfOpts);
