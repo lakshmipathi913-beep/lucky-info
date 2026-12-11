@@ -1347,6 +1347,28 @@
 
     document.getElementById('cmpLegacyGst').addEventListener('change', renderComparison);
     document.getElementById('compareForm').addEventListener('submit', (e) => { e.preventDefault(); renderComparison(); });
+    document.getElementById('downloadComparisonPdfBtn').addEventListener('click', () => {
+      if (!window.LuckyPdf) {
+        showToast('PDF generator unavailable. Please reload the app.');
+        return;
+      }
+
+      const age = document.getElementById('cmpAge').value;
+      const term = document.getElementById('cmpTerm').value;
+      const sumAssured = document.getElementById('cmpSA').value;
+      const includeLegacyGst = document.getElementById('cmpLegacyGst').checked;
+      const list = window.LuckyCalculators.compareInsurers(age, term, sumAssured, includeLegacyGst);
+      const dateStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const fileName = window.LuckyPdf.downloadComparisonPdf({
+        age,
+        term,
+        sumAssured,
+        includeLegacyGst,
+        list,
+        dateStr
+      });
+      showToast('Downloading ' + fileName);
+    });
 
     document.getElementById('teluguSearchInput').addEventListener('input', renderTeluguSchemes);
     document.querySelectorAll('#teluguFilterChips .chip').forEach((chip) => {

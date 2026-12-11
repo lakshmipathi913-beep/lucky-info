@@ -34,6 +34,38 @@
     return s.length > maxLen ? s.slice(0, maxLen - 2) + '..' : s;
   }
 
+  function serializePdfCommands(cmds) {
+    const streamStr = cmds.join('\n') + '\n';
+    const objects = [
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n',
+      '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+      `6 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}endstream\nendobj\n`
+    ];
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((obj) => {
+      offsets.push(pdf.length);
+      pdf += obj;
+    });
+    const xrefStart = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n`;
+    pdf += '0000000000 65535 f \n';
+    for (let i = 1; i <= objects.length; i++) {
+      pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+    const bytes = new Uint8Array(pdf.length);
+    for (let i = 0; i < pdf.length; i++) {
+      bytes[i] = pdf.charCodeAt(i) & 0xff;
+    }
+    return bytes;
+  }
+
   function rgbFill(r, g, b) {
     return `${(r / 255).toFixed(3)} ${(g / 255).toFixed(3)} ${(b / 255).toFixed(3)} rg`;
   }
@@ -205,34 +237,83 @@
     drawText(cmds, left + 12, 50, 'Official Portal: https://ims.indiapost.gov.in/plicustomerportal/home | Toll-Free: 1800-266-6868', 8, false, [255, 228, 230]);
     drawText(cmds, left, 24, `Note: Indicative proposal based on official India Post PLI/RPLI PDF rate tables (${footerTop ? 'v1.0.6' : ''}). Final acceptance & medical norms apply per DoP rules.`, 7.5, false, [100, 116, 139]);
 
-    const streamStr = cmds.join('\n') + '\n';
-    const objects = [];
-    objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-    objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-    objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n');
-    objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
-    objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
-    objects.push(`6 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}endstream\nendobj\n`);
-
-    let pdf = '%PDF-1.4\n';
-    const offsets = [0];
-    objects.forEach((obj) => {
-      offsets.push(pdf.length);
-      pdf += obj;
-    });
-    const xrefStart = pdf.length;
-    pdf += `xref\n0 ${objects.length + 1}\n`;
-    pdf += '0000000000 65535 f \n';
-    for (let i = 1; i <= objects.length; i++) {
-      pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
-    }
-    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
-
-    const bytes = new Uint8Array(pdf.length);
-    for (let i = 0; i < pdf.length; i++) {
-      bytes[i] = pdf.charCodeAt(i) & 0xff;
-    }
+    const bytes = serializePdfCommands(cmds);
     return { bytes, fileName: `Luckys_Fin_Info_${res.plan.id}_Age${res.age}_${quoteRef}.pdf` };
+  }
+
+  function buildComparisonPdfBytes(opts) {
+    const list = (opts.list || []).slice().sort((a, b) => b.irr - a.irr);
+    if (!list.length) throw new Error('Insurance comparison data is required to create a PDF.');
+
+    const dateStr = opts.dateStr || new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const bestIrr = list[0];
+    const lowestPrem = list.reduce((best, row) => row.annualPremium < best.annualPremium ? row : best, list[0]);
+    const highestBonus = list.reduce((best, row) => row.bonusRate > best.bonusRate ? row : best, list[0]);
+    const cmds = [];
+    const left = 34;
+    const right = 561;
+    const contentW = right - left;
+
+    drawRect(cmds, 0, 760, 595, 82, [153, 27, 27], null);
+    drawRect(cmds, 0, 755, 595, 5, [251, 191, 36], null);
+    drawText(cmds, left, 811, "INDIA POST - LUCKY'S FIN INFO", 16, true, [255, 255, 255]);
+    drawText(cmds, left, 792, 'LIC, Private & India Post Insurance Comparison', 10, false, [254, 240, 138]);
+    drawText(cmds, left, 774, 'Illustrative estimates | Sorted by estimated net IRR', 8.5, false, [255, 228, 230]);
+    drawTextRight(cmds, right, 811, `Date: ${dateStr}`, 9.5, false, [255, 255, 255]);
+
+    drawRect(cmds, left, 738 - 76, contentW, 76, [248, 250, 252], [203, 213, 225]);
+    drawText(cmds, left + 10, 722, 'COMPARISON ASSUMPTIONS', 9.5, true, [153, 27, 27]);
+    drawText(cmds, left + 10, 700, `Entry age: ${opts.age} years  |  Policy term: ${opts.term} years`, 9, true, [15, 23, 42]);
+    drawText(cmds, left + 10, 682, `Sum assured: ${fmtRs(opts.sumAssured)}  |  GST basis: ${opts.includeLegacyGst ? 'Pre-Sep 2025 rates' : 'Current 0% GST assumption'}`, 8.5, false, [51, 65, 85]);
+
+    const highlightY = 596;
+    const gap = 7;
+    const boxW = (contentW - gap * 2) / 3;
+    const highlights = [
+      ['Lowest annual premium', `${lowestPrem.insurer}: ${fmtRs(lowestPrem.annualPremium)}`],
+      ['Highest bonus rate', `${highestBonus.insurer}: ${highestBonus.bonusRate}/1k`],
+      ['Best estimated net IRR', `${bestIrr.insurer}: ${bestIrr.irr.toFixed(2)}%`]
+    ];
+    highlights.forEach((item, index) => {
+      const x = left + index * (boxW + gap);
+      drawRect(cmds, x, highlightY, boxW, 52, [255, 255, 255], [203, 213, 225]);
+      drawText(cmds, x + 7, highlightY + 34, item[0], 7.5, false, [71, 85, 105]);
+      drawText(cmds, x + 7, highlightY + 17, truncate(item[1], 29), 8, true, [153, 27, 27]);
+    });
+
+    drawText(cmds, left, 575, 'FINANCIAL & BONUS COMPARISON', 9.5, true, [15, 23, 42]);
+    const headerY = 548;
+    drawRect(cmds, left, headerY, contentW, 19, [30, 41, 59], null);
+    const columns = { insurer: 42, premium: 262, bonus: 320, maturity: 410, irr: 470, csr: 553 };
+    drawText(cmds, columns.insurer, headerY + 6, 'Insurer / Plan', 7.5, true, [255, 255, 255]);
+    drawTextRight(cmds, columns.premium, headerY + 6, 'Annual Prem.', 7.5, true, [255, 255, 255]);
+    drawTextRight(cmds, columns.bonus, headerY + 6, 'Bonus /1k', 7.5, true, [255, 255, 255]);
+    drawTextRight(cmds, columns.maturity, headerY + 6, 'Est. Maturity', 7.5, true, [255, 255, 255]);
+    drawTextRight(cmds, columns.irr, headerY + 6, 'Net IRR', 7.5, true, [255, 255, 255]);
+    drawTextRight(cmds, columns.csr, headerY + 6, 'CSR', 7.5, true, [255, 255, 255]);
+
+    let rowY = headerY - 40;
+    list.forEach((row, index) => {
+      const highlight = row.id && row.id.startsWith('pli');
+      drawRect(cmds, left, rowY, contentW, 39, highlight ? [254, 242, 242] : (index % 2 === 0 ? [255, 255, 255] : [248, 250, 252]), [226, 232, 240]);
+      drawText(cmds, columns.insurer, rowY + 24, truncate(row.insurer, 25), 7.5, true, [15, 23, 42]);
+      drawText(cmds, columns.insurer, rowY + 11, truncate(row.plan, 29), 7, false, [71, 85, 105]);
+      drawTextRight(cmds, columns.premium, rowY + 24, fmtRs(row.annualPremium), 7.2, true, [15, 23, 42]);
+      drawTextRight(cmds, columns.premium, rowY + 11, `${fmtRs(row.monthlyApprox)}/mo | ${row.payingYears}y`, 6.5, false, [71, 85, 105]);
+      drawTextRight(cmds, columns.bonus, rowY + 18, `Rs. ${row.bonusRate}`, 7.2, false, [15, 23, 42]);
+      drawTextRight(cmds, columns.maturity, rowY + 18, fmtRs(row.maturity), 7.2, true, [15, 23, 42]);
+      drawTextRight(cmds, columns.irr, rowY + 18, `${row.irr.toFixed(2)}%`, 7.2, true, [15, 23, 42]);
+      drawTextRight(cmds, columns.csr, rowY + 18, truncate(row.csr, 18), 6.8, false, [51, 65, 85]);
+      rowY -= 39;
+    });
+
+    drawText(cmds, left, 158, 'Estimates use simplified premium and bonus assumptions; actual premiums, bonuses, benefits,', 7.5, false, [71, 85, 105]);
+    drawText(cmds, left, 146, 'eligibility and claim settlement experience vary by product and insurer. Not an offer or financial advice.', 7.5, false, [71, 85, 105]);
+    drawText(cmds, left, 126, 'Confirm current policy illustrations and terms directly with the insurer before making a decision.', 7.5, true, [153, 27, 27]);
+    drawTextRight(cmds, right, 38, "Lucky's Fin Info | Indicative comparison only", 7.5, false, [100, 116, 139]);
+
+    const fileName = `Luckys_Fin_Info_Insurance_Comparison_Age${sanitizeAscii(opts.age)}_Term${sanitizeAscii(opts.term)}.pdf`;
+    return { bytes: serializePdfCommands(cmds), fileName };
   }
 
   function uint8ToBase64(bytes) {
@@ -245,7 +326,11 @@
   }
 
   function downloadQuotePdf(opts) {
-    const { bytes, fileName } = buildQuotePdfBytes(opts);
+    return downloadPdf(buildQuotePdfBytes(opts));
+  }
+
+  function downloadPdf(pdfResult) {
+    const { bytes, fileName } = pdfResult;
     if (global.AndroidPdf && typeof global.AndroidPdf.savePdf === 'function') {
       const b64 = uint8ToBase64(bytes);
       global.AndroidPdf.savePdf(b64, fileName);
@@ -265,6 +350,10 @@
       URL.revokeObjectURL(url);
     }, 1500);
     return fileName;
+  }
+
+  function downloadComparisonPdf(opts) {
+    return downloadPdf(buildComparisonPdfBytes(opts));
   }
 
   function shareQuotePdf(opts) {
@@ -287,7 +376,9 @@
 
   global.LuckyPdf = {
     buildQuotePdfBytes,
+    buildComparisonPdfBytes,
     downloadQuotePdf,
+    downloadComparisonPdf,
     shareQuotePdf
   };
 })(window);
