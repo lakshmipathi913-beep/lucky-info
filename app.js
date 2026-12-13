@@ -1011,15 +1011,25 @@
     });
   }
 
+  let lastCompareState = null;
+
   // Compare LIC & Private
   function renderComparison() {
-    const list = window.LuckyCalculators.compareInsurers(
-      document.getElementById('cmpAge').value,
-      document.getElementById('cmpTerm').value,
-      document.getElementById('cmpSA').value,
-      document.getElementById('cmpLegacyGst').checked
-    );
+    const cmpAge = document.getElementById('cmpAge').value;
+    const cmpTerm = document.getElementById('cmpTerm').value;
+    const cmpSA = document.getElementById('cmpSA').value;
+    const cmpLegacyGst = document.getElementById('cmpLegacyGst').checked;
+    const list = window.LuckyCalculators.compareInsurers(cmpAge, cmpTerm, cmpSA, cmpLegacyGst);
     const fmt = window.LuckyCalculators.formatINR;
+
+    lastCompareState = {
+      list: list.slice(),
+      age: cmpAge,
+      term: cmpTerm,
+      sumAssured: cmpSA,
+      includeLegacyGst: cmpLegacyGst,
+      dateStr: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    };
 
     const bestIrr = list.slice().sort((a, b) => b.irr - a.irr)[0];
     const lowestPrem = list.slice().sort((a, b) => a.annualPremium - b.annualPremium)[0];
@@ -1347,6 +1357,24 @@
 
     document.getElementById('cmpLegacyGst').addEventListener('change', renderComparison);
     document.getElementById('compareForm').addEventListener('submit', (e) => { e.preventDefault(); renderComparison(); });
+    document.getElementById('downloadComparePdfBtn').addEventListener('click', () => {
+      if (!lastCompareState) renderComparison();
+      if (window.LuckyPdf && lastCompareState) {
+        const fn = window.LuckyPdf.downloadComparePdf(lastCompareState);
+        showToast('Downloading ' + fn);
+      }
+    });
+    document.getElementById('shareComparePdfBtn').addEventListener('click', () => {
+      if (!lastCompareState) renderComparison();
+      if (window.LuckyPdf && lastCompareState) window.LuckyPdf.shareComparePdf(lastCompareState);
+    });
+    document.getElementById('printCompareBtn').addEventListener('click', () => {
+      if (window.AndroidPdf && typeof window.AndroidPdf.printPage === 'function') {
+        window.AndroidPdf.printPage();
+      } else {
+        window.print();
+      }
+    });
 
     document.getElementById('teluguSearchInput').addEventListener('input', renderTeluguSchemes);
     document.querySelectorAll('#teluguFilterChips .chip').forEach((chip) => {
