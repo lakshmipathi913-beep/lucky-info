@@ -2,6 +2,30 @@ plugins {
     id 'com.android.application'
 }
 
+def webAppDir = rootProject.projectDir.parentFile
+def stagedWebAssetsDir = layout.projectDirectory.dir('src/main/assets')
+def stageWebAssets = tasks.register('stageWebAssets', Sync) {
+    from(webAppDir) {
+        include 'index.html'
+        include 'style.css'
+        include 'manifest.json'
+        include 'app.js'
+        include 'calculators.js'
+        include 'data.js'
+        include 'tables.js'
+        include 'telugu-schemes.js'
+        include 'pdf-quote.js'
+        include 'icon-192.png'
+        include 'icon-512.png'
+        include 'advisor-photo.jpg'
+    }
+    into(stagedWebAssetsDir)
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(stageWebAssets)
+}
+
 android {
     namespace 'com.luckyinfo.app'
     compileSdk 34
